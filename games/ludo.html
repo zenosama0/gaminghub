@@ -3,370 +3,540 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Aurora Ludo - a quiet game of four paths home</title>
+<title>Ludo - Game Hub</title>
 <link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lofi-theme.css">
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore-compat.js"></script>
 <script src="../firebase-config.js"></script>
 <script src="../gamehub-cloud.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
-  :root{
-    --bg-deep-solid:#0e1024;
-    --bg-mid:#1b1c3d;
-    --panel:rgba(255,255,255,0.045);
-    --panel-strong:rgba(255,255,255,0.08);
-    --line:rgba(255,255,255,0.09);
-    --teal:#7FE7C4;
-    --lavender:#B9A3E3;
-    --rose:#F2A7B0;
-    --gold:#E8C170;
-    --moon:#F5EFE0;
-    --text:#F5EFE0;
-    --text-dim:rgba(245,239,224,0.56);
-    --text-dimmer:rgba(245,239,224,0.34);
-    --radius:14px;
+  :root {
+    --accent: #d9a05b;
+    --accent-ink: #0b0d12;
   }
-  *{box-sizing:border-box;}
-  html,body{
-    margin:0;padding:0;width:100%;
-    height:100vh;height:100dvh;
-    background:var(--bg-deep-solid);
-    color:var(--text);
-    font-family:'Manrope',sans-serif;
-    overflow:hidden;
-    -webkit-tap-highlight-color:transparent;
+  html, body {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
   }
-  #bgCanvas{ position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block; }
-  #app{
-    position:relative;width:100%;
-    height:100vh;height:100dvh;
-    display:flex;flex-direction:column;
-    min-height:0;
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
-  header{
-    position:relative;z-index:20;
-    display:flex;align-items:center;justify-content:space-between;
-    padding:10px 18px;flex:0 0 auto;gap:10px;
+  header {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    flex: 0 0 auto;
+    gap: 10px;
   }
-  .brand{display:flex;flex-direction:column;line-height:1.05;}
-  .brand .title{ font-family:'Fraunces',serif;font-weight:600;font-size:22px;letter-spacing:0.3px;color:var(--moon); }
-  .brand .title em{ font-style:italic;color:var(--teal);font-weight:400; }
-  .brand .subtitle{ font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--text-dimmer);margin-top:2px; }
-  .iconbar{display:flex;gap:8px;}
-  .icon-btn{
-    width:38px;height:38px;border-radius:50%;
-    background:var(--panel);border:1px solid var(--line);color:var(--text);
-    display:flex;align-items:center;justify-content:center;
-    cursor:pointer;font-size:16px;
-    transition:transform .15s ease, background .15s ease;
-    user-select:none;text-decoration:none;
-  }
-  .icon-btn:hover{background:var(--panel-strong);}
-  .icon-btn:active{transform:scale(0.92);}
-
-  main#gameArea{
-    flex:1 1 auto;display:flex;align-items:center;justify-content:center;
-    gap:22px;padding:6px 18px 10px;min-height:0;
-  }
-  .panel{
-    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-    padding:14px 16px;backdrop-filter:blur(6px);
-  }
-  .panel-col{
-    display:flex;flex-direction:column;gap:10px;
-    width:180px;flex:0 0 auto;height:min(600px, 80vh);
-  }
-  .stat-label{ font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-dimmer);margin-bottom:4px; }
-  .stat-value{ font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:var(--moon);letter-spacing:0.5px; }
-  .hint-block{margin-top:auto;font-size:11px;color:var(--text-dimmer);line-height:1.5;}
-  .hint-block kbd{
-    background:var(--panel-strong);border:1px solid var(--line);border-radius:5px;
-    padding:1px 6px;font-size:10.5px;color:var(--moon);
+  .brand { display: flex; flex-direction: column; line-height: 1.05; }
+  .brand .title { font-size: 20px; }
+  .iconbar { display: flex; gap: 8px; }
+  .icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
   }
 
-  .player-list{display:flex;flex-direction:column;gap:8px;}
-  .player-row{
-    display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;
-    background:rgba(255,255,255,0.02);border:1px solid transparent;
-    transition:background .2s ease, border-color .2s ease;
+  main#gameArea {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 10px 18px 14px;
+    min-height: 0;
   }
-  .player-row.active{ background:rgba(255,255,255,0.07); border-color:var(--line); }
-  .player-dot{width:13px;height:13px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 8px currentColor;}
-  .player-name{font-size:12.5px;color:var(--moon);font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .player-meta{font-size:10.5px;color:var(--text-dimmer);}
-  .player-crown{font-size:12px;}
+  .panel-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 200px;
+    flex: 0 0 auto;
+    height: min(600px, 80vh);
+  }
+  .panel { padding: 14px 16px; }
+  .stat-label { margin-bottom: 6px; }
+  .hint-block { margin-top: auto; font-size: 11px; line-height: 1.5; }
+  .hint-block kbd { padding: 1px 6px; font-size: 10.5px; }
 
-  .dice-wrap{ display:flex;flex-direction:column;align-items:center;gap:10px; }
-  .die-stage{ }
-  .die{
-    width:56px;height:56px;border-radius:15px;
-    background:
-      radial-gradient(120% 140% at 28% 18%, rgba(255,255,255,0.95), rgba(255,255,255,0) 45%),
-      linear-gradient(160deg, #fdfbf4 0%, #efe7d2 55%, #d8ceb2 100%);
-    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
-    padding:9px;
-    box-shadow:
-      0 14px 24px -9px rgba(0,0,0,0.6),
-      0 3px 0 rgba(255,255,255,0.55) inset,
-      0 -8px 14px -4px rgba(60,50,30,0.35) inset,
-      0 0 0 1px rgba(60,50,30,0.18);
-    cursor:pointer;
+  .player-list { display: flex; flex-direction: column; gap: 7px; }
+  .player-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(236, 231, 220, 0.02);
+    border: 1px solid transparent;
   }
-  .die.disabled{opacity:0.45;cursor:default;}
-  .die.rolling{ animation:diceShake .32s ease-in-out infinite; }
-  @keyframes diceShake{
-    0%{ transform:rotate(0deg) scale(1); }
-    25%{ transform:rotate(-9deg) scale(1.05); }
-    50%{ transform:rotate(0deg) scale(0.98); }
-    75%{ transform:rotate(9deg) scale(1.05); }
-    100%{ transform:rotate(0deg) scale(1); }
+  .player-row.active {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
   }
-  .pip{
-    border-radius:50%;
-    background:radial-gradient(circle at 32% 28%, #4a4a5c, #0d0e22 72%);
-    box-shadow:0 1px 1px rgba(255,255,255,0.35), inset 0 1px 1px rgba(0,0,0,0.4);
-    width:9px;height:9px;justify-self:center;align-self:center;opacity:0;
+  .player-row.offline { opacity: 0.55; }
+  .player-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex: 0 0 auto;
   }
-  .pip.on{opacity:1;}
-  .roll-btn{
-    font-family:'Manrope',sans-serif;font-weight:700;font-size:12px;letter-spacing:0.5px;text-transform:uppercase;
-    background:linear-gradient(135deg, var(--teal), var(--lavender));color:#10112a;border:none;border-radius:24px;
-    padding:9px 22px;cursor:pointer;box-shadow:0 8px 20px -8px rgba(127,231,196,0.5);
-    transition:transform .15s ease, opacity .15s ease;
+  .player-info { flex: 1; min-width: 0; }
+  .player-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .roll-btn:disabled{opacity:0.35;cursor:default;box-shadow:none;}
-  .roll-btn:active:not(:disabled){transform:scale(0.95);}
-  .turn-caption{font-size:12px;color:var(--text-dim);text-align:center;min-height:32px;line-height:1.4;}
-  .turn-caption b{color:var(--moon);}
+  .player-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-dim);
+  }
+  .replace-cpu-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 3px 6px;
+    cursor: pointer;
+  }
 
-  .board-wrap{
-    position:relative;flex:0 0 auto;border-radius:18px;padding:10px;
-    background:linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015));
-    border:1px solid var(--line);
-    box-shadow:0 30px 70px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.02) inset;
+  /* 3D Dice Stage */
+  .dice-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
   }
-  #board{
-    display:block;border-radius:10px;
-    background:radial-gradient(120% 140% at 50% -10%, rgba(185,163,227,0.10), rgba(10,11,30,0.65) 60%);
+  .die-stage {
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 720px;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
   }
-  .toast{
-    position:absolute;top:14px;left:50%;transform:translate(-50%,-8px);
-    font-family:'Fraunces',serif;font-weight:600;font-size:15px;letter-spacing:0.5px;
-    color:var(--gold);background:rgba(10,11,26,0.6);padding:6px 16px;border-radius:20px;
-    opacity:0;transition:opacity .25s ease, transform .25s ease;
-    pointer-events:none;white-space:nowrap;border:1px solid rgba(232,193,112,0.25);z-index:8;
+  .die-stage.disabled {
+    cursor: default;
+    opacity: 0.55;
   }
-  .toast.show{opacity:1;transform:translate(-50%,0);}
+  .die-shadow {
+    position: absolute;
+    bottom: 6px;
+    width: 48px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    filter: blur(4px);
+    transform: scale(1);
+    pointer-events: none;
+  }
+  .die-cube {
+    width: 54px;
+    height: 54px;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(-18deg) rotateY(24deg);
+  }
+  .die-face {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    border-radius: 9px;
+    background: linear-gradient(155deg, #f4efe4 0%, #e5dcc8 65%, #cfc3aa 100%);
+    border: 1px solid rgba(40, 32, 20, 0.28);
+    box-shadow: inset 0 0 8px rgba(40, 32, 20, 0.14);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 8px;
+    backface-visibility: hidden;
+  }
+  .pip {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #171922;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.45);
+    justify-self: center;
+    align-self: center;
+    opacity: 0;
+  }
+  .pip.on { opacity: 1; }
+  /* Opposite faces sum to 7 */
+  .face-1 { transform: rotateY(0deg) translateZ(27px); }
+  .face-6 { transform: rotateY(180deg) translateZ(27px); }
+  .face-2 { transform: rotateY(90deg) translateZ(27px); }
+  .face-5 { transform: rotateY(-90deg) translateZ(27px); }
+  .face-3 { transform: rotateX(90deg) translateZ(27px); }
+  .face-4 { transform: rotateX(-90deg) translateZ(27px); }
 
-  /* ---------- Menu / pre-game screens ---------- */
-  #menuRoot{
-    position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;
-    padding:20px;overflow-y:auto;
+  .roll-btn { width: 100%; }
+  .turn-caption {
+    font-size: 12px;
+    color: var(--ink-dim);
+    text-align: center;
+    min-height: 34px;
+    line-height: 1.4;
   }
-  .menu-screen{ display:none; width:100%; max-width:520px; text-align:center; }
-  .menu-screen.visible{ display:block; }
-  .menu-eyebrow{ font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dimmer);margin-bottom:8px; }
-  .menu-title{ font-family:'Fraunces',serif;font-weight:600;font-size:30px;color:var(--moon);margin:0 0 8px; }
-  .menu-sub{ font-size:13.5px;color:var(--text-dim);margin:0 0 26px;line-height:1.5; }
+  .turn-caption b { color: var(--ink); }
 
-  .mode-grid{ display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:22px; }
-  @media (max-width:520px){ .mode-grid{grid-template-columns:1fr;} }
-  .mode-card{
-    background:var(--panel);border:1px solid var(--line);border-radius:16px;
-    padding:20px 14px;cursor:pointer;transition:transform .15s ease, background .15s ease, border-color .15s ease;
-    display:flex;flex-direction:column;align-items:center;gap:8px;
+  .board-wrap {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 10px;
   }
-  .mode-card:hover{ background:var(--panel-strong); transform:translateY(-2px); border-color:rgba(127,231,196,0.3); }
-  .mode-card .glyph{ font-size:26px; }
-  .mode-card .name{ font-family:'Fraunces',serif;font-weight:600;font-size:16px;color:var(--moon); }
-  .mode-card .desc{ font-size:11.5px;color:var(--text-dimmer);line-height:1.4; }
+  #board {
+    display: block;
+    border-radius: 8px;
+    background: #121620;
+  }
+  .toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translate(-50%, -8px);
+    padding: 6px 14px;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 8;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  .count-row{ display:flex;gap:10px;justify-content:center;margin-bottom:22px; }
-  .count-btn{
-    font-family:'Fraunces',serif;font-weight:600;font-size:20px;
-    width:64px;height:64px;border-radius:16px;
-    background:var(--panel-strong);color:var(--text);border:1px solid var(--line);cursor:pointer;
-    transition:transform .15s ease, background .15s ease, border-color .15s ease;
+  /* Pre-game menu screens */
+  #menuRoot {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+    background: var(--bg);
   }
-  .count-btn.active{ background:linear-gradient(135deg, var(--teal), var(--lavender)); color:#10112a;border-color:transparent; }
-  .count-btn:hover{ transform:translateY(-1px); }
+  .menu-screen {
+    display: none;
+    width: 100%;
+    max-width: 520px;
+    text-align: center;
+  }
+  .menu-screen.visible { display: block; }
+  .menu-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin-bottom: 8px;
+  }
+  .menu-title {
+    font-weight: 700;
+    font-size: 30px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin: 0 0 8px;
+  }
+  .menu-sub {
+    font-size: 14px;
+    color: var(--ink-dim);
+    margin: 0 0 24px;
+    line-height: 1.5;
+  }
 
-  .name-field{
-    display:flex;flex-direction:column;gap:6px;margin:0 auto 22px;max-width:280px;text-align:left;
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
   }
-  .name-field label{ font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dimmer); }
-  .name-field input, .code-input{
-    background:var(--panel-strong);border:1px solid var(--line);border-radius:10px;
-    padding:11px 14px;color:var(--moon);font-family:'Manrope',sans-serif;font-size:14px;
-    outline:none;transition:border-color .15s ease;
+  @media (max-width: 540px) { .mode-grid { grid-template-columns: 1fr; } }
+  .mode-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
   }
-  .name-field input:focus, .code-input:focus{ border-color:var(--teal); }
-  .code-input{ text-align:center;letter-spacing:6px;font-family:'Fraunces',serif;font-size:22px;text-transform:uppercase; }
+  .mode-card:hover {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+  .mode-card .name { font-weight: 700; font-size: 15px; color: var(--ink); margin-bottom: 4px; }
+  .mode-card .desc { font-size: 12px; color: var(--ink-dim); line-height: 1.4; }
 
-  .btn{
-    font-family:'Manrope',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.4px;
-    text-transform:uppercase;background:linear-gradient(135deg, var(--teal), var(--lavender));
-    color:#10112a;border:none;border-radius:30px;padding:13px 30px;cursor:pointer;
-    box-shadow:0 8px 22px -8px rgba(127,231,196,0.5);
-    transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+  .count-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+  .count-btn {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 18px;
+    width: 60px;
+    height: 54px;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
   }
-  .btn:hover{transform:translateY(-1px);}
-  .btn:active{transform:scale(0.96);}
-  .btn:disabled{ opacity:0.35;box-shadow:none;cursor:default;transform:none; }
-  .btn.ghost{ background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none; }
-  .btn.small{ padding:9px 20px;font-size:11.5px; }
-  .btn-row{ display:flex;gap:10px;justify-content:center;flex-wrap:wrap; }
+  .count-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
 
-  .back-link{
-    display:inline-block;margin-bottom:14px;font-size:12px;color:var(--text-dimmer);
-    cursor:pointer;text-decoration:none;
+  .name-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 auto 20px;
+    max-width: 280px;
+    text-align: left;
   }
-  .back-link:hover{ color:var(--moon); }
+  .name-field label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+  }
+  .name-field input, .code-input {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    outline: none;
+  }
+  .name-field input:focus, .code-input:focus { border-color: var(--ink); }
+  .code-input {
+    text-align: center;
+    letter-spacing: 6px;
+    font-family: var(--font-mono);
+    font-size: 22px;
+    text-transform: uppercase;
+  }
 
-  .lobby-code-box{
-    display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:22px;
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .back-link {
+    display: inline-block;
+    margin-bottom: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    cursor: pointer;
+    text-decoration: none;
   }
-  .lobby-code{
-    font-family:'Fraunces',serif;font-weight:700;font-size:44px;letter-spacing:10px;color:var(--moon);
-    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 20px;
-  }
-  .lobby-code-sub{ font-size:11px;color:var(--text-dimmer); }
+  .back-link:hover { color: var(--ink); }
 
-  .seat-list{ display:flex;flex-direction:column;gap:8px;margin-bottom:22px;text-align:left; }
-  .seat-row{
-    display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;
-    background:var(--panel);border:1px solid var(--line);
+  .lobby-code-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 20px;
   }
-  .seat-row .player-dot{ width:14px;height:14px; }
-  .seat-row .seat-name{ flex:1;font-size:13.5px;color:var(--moon);font-weight:600; }
-  .seat-row .seat-tag{ font-size:10px;letter-spacing:0.6px;text-transform:uppercase;color:var(--text-dimmer); }
-  .seat-row.empty{ opacity:0.5;border-style:dashed; }
-  .seat-row .seat-remove{
-    font-size:11px;color:var(--text-dimmer);cursor:pointer;padding:3px 8px;border-radius:8px;
+  .lobby-code {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 36px;
+    letter-spacing: 8px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 12px 20px;
   }
-  .seat-row .seat-remove:hover{ color:var(--rose);background:rgba(242,167,176,0.1); }
+  .lobby-code-sub { font-size: 12px; color: var(--ink-dim); }
 
-  .lobby-hint{ font-size:12px;color:var(--text-dim);margin-bottom:18px;line-height:1.5; }
+  .seat-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; text-align: left; }
+  .seat-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .seat-row .seat-name { flex: 1; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .seat-row .seat-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-dim);
+  }
+  .seat-row.empty { opacity: 0.5; border-style: dashed; }
+  .seat-remove {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    cursor: pointer;
+    padding: 3px 7px;
+    border-radius: 5px;
+  }
+  .seat-remove:hover { color: var(--rose); background: rgba(212, 122, 106, 0.12); }
 
-  .modal-back{
-    position:fixed;inset:0;background:rgba(6,7,16,0.6);
-    display:flex;align-items:center;justify-content:center;z-index:30;
-    opacity:0;pointer-events:none;transition:opacity .2s ease;padding:20px;
+  .lobby-hint { font-size: 12.5px; color: var(--ink-dim); margin-bottom: 16px; line-height: 1.5; }
+  .error-banner {
+    display: none;
+    background: rgba(212, 122, 106, 0.14);
+    border: 1px solid var(--rose);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin: 0 auto 16px;
+    text-align: left;
   }
-  .modal-back.visible{opacity:1;pointer-events:auto;}
-  .modal{
-    background:var(--bg-mid);border:1px solid var(--line);border-radius:18px;
-    padding:26px 26px 20px;max-width:440px;width:100%;max-height:82vh;overflow-y:auto;
-    box-shadow:0 40px 80px -30px rgba(0,0,0,0.7);
-  }
-  .modal h3{ font-family:'Fraunces',serif;font-size:21px;margin:0 0 12px;color:var(--moon); }
-  .modal .row{
-    display:flex;justify-content:space-between;align-items:center;
-    padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;gap:14px;
-  }
-  .modal .row:last-child{border-bottom:none;}
-  .modal .row span.k{color:var(--text-dim);flex:0 0 auto;}
-  .modal .row span.v{color:var(--moon);font-weight:600;text-align:right;}
-  .slider-row{margin:14px 0;}
-  .slider-row label{font-size:12px;color:var(--text-dim);display:flex;justify-content:space-between;margin-bottom:6px;}
-  input[type="range"]{width:100%;accent-color:var(--teal);}
-  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:13px;color:var(--text-dim);}
-  .switch{
-    position:relative;width:42px;height:24px;border-radius:14px;
-    background:var(--panel-strong);border:1px solid var(--line);cursor:pointer;flex:0 0 auto;
-  }
-  .switch.on{background:linear-gradient(135deg, var(--teal), var(--lavender));}
-  .switch::after{
-    content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
-    background:var(--moon);transition:left .15s ease;
-  }
-  .switch.on::after{left:22px;}
-  .modal-close{margin-top:16px;width:100%;}
+  .error-banner.visible { display: block; }
 
-  .game-overlay{
-    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    background:rgba(9,10,22,0.78);border-radius:10px;backdrop-filter:blur(4px);
-    opacity:0;pointer-events:none;transition:opacity .25s ease;
-    flex-direction:column;gap:14px;text-align:center;padding:20px;z-index:6;
+  .game-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    flex-direction: column;
+    gap: 14px;
+    text-align: center;
+    padding: 20px;
+    z-index: 6;
   }
-  .game-overlay.visible{opacity:1;pointer-events:auto;}
-  .game-overlay h2{ font-family:'Fraunces',serif;font-weight:600;font-size:28px;margin:0;color:var(--moon); }
-  .game-overlay p{margin:0;color:var(--text-dim);font-size:13px;max-width:280px;}
+  .game-overlay.visible { opacity: 1; pointer-events: auto; }
+  .game-overlay h2 { font-size: 26px; margin: 0; }
+  .game-overlay p { margin: 0; color: var(--ink-dim); font-size: 13.5px; max-width: 280px; }
 
-  @media (max-width: 940px), (pointer:coarse){
-    main#gameArea{flex-direction:column;padding:4px 8px;gap:6px;}
-    .panel-col{
-      width:100%;height:auto;flex-direction:row;flex-wrap:wrap;
-      justify-content:space-around;align-items:center;padding:8px 12px;order:0;gap:8px;
+  .modal-back {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    padding: 20px;
+  }
+  .modal-back.visible { opacity: 1; pointer-events: auto; }
+  .modal { padding: 24px 24px 18px; max-width: 440px; width: 100%; max-height: 82vh; overflow-y: auto; }
+  .modal h3 { font-size: 20px; margin: 0 0 12px; }
+  .modal .row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; font-size: 13px; gap: 14px; }
+  .modal .row:last-child { border-bottom: none; }
+  .modal .row span.k { flex: 0 0 auto; }
+  .modal .row span.v { font-weight: 600; text-align: right; }
+  .slider-row { margin: 14px 0; }
+  .slider-row label { font-size: 12px; color: var(--ink-dim); display: flex; justify-content: space-between; margin-bottom: 6px; }
+  input[type="range"] { width: 100%; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 13px; color: var(--ink-dim); }
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    transition: left 0.15s ease;
+  }
+  .switch.on::after { left: 20px; }
+  .modal-close { margin-top: 16px; width: 100%; }
+
+  @media (max-width: 900px) {
+    main#gameArea { flex-direction: column; justify-content: flex-start; gap: 10px; padding: 8px 12px 12px; overflow-y: auto; }
+    .panel-col {
+      flex-direction: row;
+      width: 100%;
+      max-width: 540px;
+      height: auto;
+      gap: 8px;
     }
-    .panel-col .hint-block{display:none;}
-    .panel-col.left .player-list{ flex-direction:row;flex-wrap:wrap;gap:6px;width:100%;justify-content:center; }
-    .panel-col.left .player-row{ padding:6px 9px; }
-    .board-wrap{order:1;padding:6px;}
-    header{padding:8px 12px;}
-    .brand .title{font-size:18px;}
-  }
-  @media (max-height: 720px) and (pointer:coarse){
-    .board-wrap{padding:4px;}
-    header{padding:5px 10px;}
-  }
-  @media (max-height: 600px) and (pointer:coarse){
-    .brand .subtitle{display:none;}
+    .panel-col .panel { flex: 1; padding: 10px 12px; }
+    .hint-block { display: none; }
+    .player-list { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+    .player-row { flex: 1 1 45%; padding: 5px 7px; }
+    .dice-col { order: 3; }
+    .board-wrap { order: 2; padding: 6px; }
+    .players-col { order: 1; }
+    .dice-wrap { flex-direction: row; justify-content: space-between; gap: 12px; }
+    .roll-btn { width: auto; }
   }
 </style>
 </head>
 <body>
-<canvas id="bgCanvas"></canvas>
 <div id="app">
   <header>
     <div class="brand">
-      <div class="title">Aurora <em>Ludo</em></div>
-      <div class="subtitle">a quiet game of four paths home</div>
+      <div class="title">Ludo</div>
+      <div class="subtitle" id="headerSub">Four paths home</div>
     </div>
     <div class="iconbar">
-      <a class="icon-btn" href="../index.html" title="Back to Game Hub">⌂</a>
-      <div class="icon-btn" id="btnSound" title="Sound settings">♪</div>
-      <div class="icon-btn" id="btnInfo" title="How to play">?</div>
-      <div class="icon-btn" id="btnPause" title="Pause" style="display:none;">❙❙</div>
-      <div class="icon-btn" id="btnFullscreen" title="Fullscreen">⛶</div>
+      <a class="icon-btn" href="../index.html" title="Back to Game Hub" aria-label="Back to Game Hub">&#8962;</a>
+      <a class="icon-btn" href="classics/ludo.html" title="Classic T9 Ludo" aria-label="Classic T9 Ludo" style="font-family:var(--font-mono);font-size:11px;font-weight:600;">T9</a>
+      <button class="icon-btn" id="btnSound" title="Sound" aria-label="Sound">&#9834;</button>
+      <button class="icon-btn" id="btnInfo" title="Rules and controls" aria-label="Rules and controls">?</button>
     </div>
   </header>
 
-  <main id="gameArea" style="display:none;">
-    <div class="panel panel-col left">
-      <div class="stat-label">Players</div>
-      <div class="player-list" id="playerList"></div>
+  <main id="gameArea">
+    <div class="panel-col players-col">
+      <div class="panel" style="flex:1;overflow:auto;">
+        <div class="stat-label">Players</div>
+        <div class="player-list" id="playerList"></div>
+      </div>
       <div class="hint-block" id="roomHint" style="display:none;"></div>
     </div>
 
     <div class="board-wrap">
       <canvas id="board"></canvas>
       <div class="toast" id="toast"></div>
-
-      <div class="game-overlay" id="overlayPause">
-        <h2>Paused</h2>
-        <p>Breathe. The board will wait.</p>
-        <button class="btn" id="btnResume">Resume</button>
-        <button class="btn ghost small" id="btnQuitToMenu">Leave game</button>
-      </div>
-
-      <div class="game-overlay" id="overlayReconnect">
-        <h2>Reconnecting…</h2>
-        <p id="reconnectText">Lost the connection to the host. Trying again.</p>
-        <div class="btn-row">
-          <button class="btn" id="btnReconnectNow" style="display:none;">Try again</button>
-          <button class="btn ghost small" id="btnGiveUpReconnect">Leave game</button>
-        </div>
-      </div>
-
-      <div class="game-overlay" id="overlayGameOver">
-        <h2 id="overTitle">Home at last</h2>
-        <p id="overText">Someone got all four tokens home.</p>
+      <div class="game-overlay" id="overlayWin">
+        <h2 id="winTitle">Winner</h2>
+        <p id="winSub"></p>
         <div class="btn-row">
           <button class="btn" id="btnPlayAgain">Play again</button>
           <button class="btn ghost" id="btnBackToMenu">Main menu</button>
@@ -374,2312 +544,1534 @@
       </div>
     </div>
 
-    <div class="panel panel-col right">
-      <div class="turn-caption" id="turnCaption">-</div>
-      <div class="dice-wrap">
-        <div class="die-stage">
-          <div class="die" id="dieEl">
-            <div class="pip" data-i="0"></div><div class="pip" data-i="1"></div><div class="pip" data-i="2"></div>
-            <div class="pip" data-i="3"></div><div class="pip" data-i="4"></div><div class="pip" data-i="5"></div>
-            <div class="pip" data-i="6"></div><div class="pip" data-i="7"></div><div class="pip" data-i="8"></div>
-          </div>
+    <div class="panel-col dice-col">
+      <div class="panel dice-wrap">
+        <div class="die-stage" id="dieStage" title="Click or press Space to roll">
+          <div class="die-shadow" id="dieShadow"></div>
+          <div class="die-cube" id="dieCube"></div>
         </div>
-        <button class="roll-btn" id="btnRoll">Roll</button>
+        <button class="btn roll-btn" id="btnRoll">Roll die</button>
+        <div class="turn-caption" id="turnCaption">Your turn</div>
+      </div>
+      <div class="panel" id="leavePanel">
+        <button class="btn ghost" style="width:100%;" id="btnQuitToMenu">Leave game</button>
       </div>
       <div class="hint-block">
-        <div style="margin-bottom:6px;">Tap the die to roll, then tap a glowing token to move it.</div>
-        <div>Roll a <kbd>6</kbd> to leave the yard, capture for a free turn, land safe squares to rest.</div>
+        <div><kbd>Space</kbd> roll</div>
+        <div><kbd>1</kbd>-<kbd>4</kbd> move token</div>
       </div>
     </div>
   </main>
 
-  <!-- ============ PRE-GAME MENU ============ -->
+  <!-- Pre-game menu screens -->
   <div id="menuRoot">
-
     <div class="menu-screen visible" id="screenMode">
-      <div class="menu-eyebrow">Aurora Ludo</div>
-      <h1 class="menu-title">How would you like to play?</h1>
-      <p class="menu-sub">Four quiet paths, one board. Choose a way in.</p>
+      <div class="menu-eyebrow">Ludo</div>
+      <h1 class="menu-title">Choose a mode</h1>
+      <p class="menu-sub">Play solo against CPU, pass and play on one device, or host a live room compatible with Classic T9 Ludo.</p>
       <div class="mode-grid">
         <div class="mode-card" data-mode="cpu">
-          <div class="glyph">☾</div>
-          <div class="name">Against CPU</div>
-          <div class="desc">You and a computer opponent, 2–4 players</div>
+          <div class="name">Vs CPU</div>
+          <div class="desc">Solo match against 1 to 3 bots</div>
         </div>
         <div class="mode-card" data-mode="local">
-          <div class="glyph">✦</div>
-          <div class="name">Local, pass &amp; play</div>
-          <div class="desc">Share one device, 2–4 players</div>
+          <div class="name">Pass and play</div>
+          <div class="desc">2 to 4 players on this screen</div>
         </div>
         <div class="mode-card" data-mode="online">
-          <div class="glyph">⟡</div>
-          <div class="name">Online with friends</div>
-          <div class="desc">Host a room or join with a code</div>
+          <div class="name">Online room</div>
+          <div class="desc">Host or join with a 5-letter code</div>
         </div>
       </div>
-      <div id="rejoinBox" style="display:none;margin-top:6px;">
-        <p class="lobby-hint" id="rejoinText"></p>
-        <div class="btn-row"><button class="btn ghost small" id="btnRejoin">Rejoin last room</button></div>
+      <div class="btn-row" id="rejoinWrap" style="display:none;">
+        <button class="btn ghost" id="btnRejoin">Rejoin last room</button>
       </div>
     </div>
 
-    <div class="menu-screen" id="screenCount">
-      <a class="back-link" data-back="screenMode">← back</a>
-      <div class="menu-eyebrow" id="countEyebrow">Against CPU</div>
+    <div class="menu-screen" id="screenLocalCount">
+      <a class="back-link" data-back="screenMode">&larr; Back</a>
+      <div class="menu-eyebrow" id="countEyebrow">Setup</div>
       <h1 class="menu-title">How many players?</h1>
-      <p class="menu-sub">You'll play as the first seat; the rest fill in gradually.</p>
-      <div class="count-row" id="countRow">
+      <p class="menu-sub" id="countSub">2 players sit opposite each other. 3 or 4 fill around the board.</p>
+      <div class="count-row" id="localCountRow">
         <button class="count-btn" data-count="2">2</button>
-        <button class="count-btn active" data-count="3">3</button>
-        <button class="count-btn" data-count="4">4</button>
+        <button class="count-btn" data-count="3">3</button>
+        <button class="count-btn active" data-count="4">4</button>
       </div>
-      <div class="name-field">
-        <label>Your name (optional)</label>
-        <input type="text" id="soloNameInput" maxlength="16" placeholder="Player">
-      </div>
-      <button class="btn" id="btnBeginSolo">Begin</button>
+      <button class="btn" id="btnStartLocal">Start match</button>
     </div>
 
     <div class="menu-screen" id="screenOnlineChoice">
-      <a class="back-link" data-back="screenMode">← back</a>
-      <div class="menu-eyebrow">Online with friends</div>
-      <h1 class="menu-title">Host or join?</h1>
-      <p class="menu-sub">One person hosts and shares a code - everyone else just types it in.</p>
+      <a class="back-link" data-back="screenMode">&larr; Back</a>
+      <div class="menu-eyebrow">Online room</div>
+      <h1 class="menu-title">Host or join</h1>
+      <p class="menu-sub">Rooms sync over Firestore and work across both the full site and Classic T9 Ludo.</p>
       <div class="mode-grid" style="grid-template-columns:1fr 1fr;">
         <div class="mode-card" id="cardHost">
-          <div class="glyph">✳</div>
           <div class="name">Host a room</div>
-          <div class="desc">Create a code for others to join</div>
+          <div class="desc">Create a 5-letter room code</div>
         </div>
         <div class="mode-card" id="cardJoin">
-          <div class="glyph">◈</div>
           <div class="name">Join a room</div>
-          <div class="desc">Enter a code someone shared</div>
+          <div class="desc">Enter a friend's room code</div>
         </div>
       </div>
     </div>
 
     <div class="menu-screen" id="screenHostSetup">
-      <a class="back-link" data-back="screenOnlineChoice">← back</a>
+      <a class="back-link" data-back="screenOnlineChoice">&larr; Back</a>
       <div class="menu-eyebrow">Host a room</div>
-      <h1 class="menu-title">Set up your room</h1>
-      <p class="menu-sub">Choose how many seats to open. You can start as soon as one other player joins.</p>
+      <h1 class="menu-title">Room settings</h1>
+      <p class="menu-sub">Pick seat count and your display name.</p>
       <div class="count-row" id="hostCountRow">
         <button class="count-btn" data-count="2">2</button>
         <button class="count-btn" data-count="3">3</button>
         <button class="count-btn active" data-count="4">4</button>
       </div>
       <div class="name-field">
-        <label>Your name</label>
+        <label for="hostNameInput">Your name</label>
         <input type="text" id="hostNameInput" maxlength="16" placeholder="Player">
       </div>
+      <div class="error-banner" id="hostError"></div>
       <button class="btn" id="btnCreateRoom">Create room</button>
     </div>
 
-    <div class="menu-screen" id="screenJoin">
-      <a class="back-link" data-back="screenOnlineChoice">← back</a>
+    <div class="menu-screen" id="screenJoinSetup">
+      <a class="back-link" data-back="screenOnlineChoice">&larr; Back</a>
       <div class="menu-eyebrow">Join a room</div>
-      <h1 class="menu-title">Enter the room code</h1>
-      <p class="menu-sub">Ask your host for their 5-letter code.</p>
+      <h1 class="menu-title">Enter room code</h1>
+      <p class="menu-sub">Type the 5-character code from the host.</p>
       <div class="name-field">
-        <label>Room code</label>
-        <input type="text" id="joinCodeInput" class="code-input" maxlength="5" placeholder="ABCDE" autocapitalize="characters">
+        <label for="joinCodeInput">Room code</label>
+        <input type="text" class="code-input" id="joinCodeInput" maxlength="5" placeholder="ABCDE" autocomplete="off">
       </div>
       <div class="name-field">
-        <label>Your name</label>
+        <label for="joinNameInput">Your name</label>
         <input type="text" id="joinNameInput" maxlength="16" placeholder="Player">
       </div>
+      <div class="error-banner" id="joinError"></div>
       <button class="btn" id="btnJoinRoom">Join room</button>
-      <p class="lobby-hint" id="joinError" style="color:var(--rose);display:none;"></p>
     </div>
 
     <div class="menu-screen" id="screenLobby">
-      <a class="back-link" id="lobbyLeaveLink">← leave room</a>
+      <a class="back-link" id="lobbyLeaveLink">&larr; Leave room</a>
       <div class="menu-eyebrow">Waiting room</div>
-      <h1 class="menu-title" id="lobbyTitle">Gathering players</h1>
       <div class="lobby-code-box">
-        <div class="lobby-code" id="lobbyCode">-----</div>
-        <div class="lobby-code-sub" id="lobbyCodeSub">Share this code so friends can join</div>
+        <div class="lobby-code" id="lobbyCodeDisplay">-----</div>
+        <div class="lobby-code-sub">Share this code with friends (works on Classic T9 too)</div>
       </div>
-      <div class="seat-list" id="seatList"></div>
-      <p class="lobby-hint" id="lobbyHint">Waiting for the host to start the game…</p>
+      <div class="seat-list" id="lobbySeats"></div>
+      <p class="lobby-hint" id="lobbyHint">Waiting for the host to start.</p>
+      <div class="error-banner" id="lobbyError"></div>
       <div class="btn-row">
-        <button class="btn ghost small" id="btnAddCpu" style="display:none;">Fill empty seat with CPU</button>
-        <button class="btn" id="btnStartOnline" style="display:none;" disabled>Start game</button>
+        <button class="btn ghost" id="btnAddCpu" style="display:none;">Add CPU</button>
+        <button class="btn" id="btnStartOnline" style="display:none;" disabled>Start match</button>
       </div>
     </div>
-
   </div>
 </div>
 
-<div class="modal-back" id="infoModalBack">
+<!-- Info Modal -->
+<div class="modal-back" id="infoModal">
   <div class="modal">
-    <h3>How to play</h3>
-    <div class="row"><span class="k">T9 keypad</span><span class="v">5 roll/select · 1–4 choose token · 2/8 menu · 0 pause/back · */# info/sound</span></div>
-    <div class="row"><span class="k">Roll</span><span class="v">Tap the die, or press Space on your turn</span></div>
-    <div class="row"><span class="k">Move</span><span class="v">Tap a glowing token, or press 1–4</span></div>
-    <div class="row"><span class="k">Leave the yard</span><span class="v">Needs a roll of 6</span></div>
-    <div class="row"><span class="k">Capture</span><span class="v">Land on a rival token (not on a star square) to send it home</span></div>
-    <div class="row"><span class="k">Safe squares</span><span class="v">Starred squares can't be captured on</span></div>
-    <div class="row"><span class="k">Extra turn</span><span class="v">Rolling a 6, capturing, or finishing a token</span></div>
-    <div class="row"><span class="k">Three sixes</span><span class="v">Three in a row forfeits the turn</span></div>
-    <div class="row"><span class="k">Win</span><span class="v">First to bring all four tokens home</span></div>
-    <h3 style="margin-top:20px;">Modes</h3>
-    <div class="row"><span class="k">Against CPU</span><span class="v">2–4 players, gentle computer opponents</span></div>
-    <div class="row"><span class="k">Local</span><span class="v">Pass the device around, 2–4 players</span></div>
-    <div class="row"><span class="k">Online</span><span class="v">Host a room, share the code, 2–4 players</span></div>
+    <h3>Rules &amp; controls</h3>
+    <div class="row"><span class="k">Roll die</span><span class="v">Click die or press Space</span></div>
+    <div class="row"><span class="k">Move token</span><span class="v">Click token or press 1-4</span></div>
+    <div class="row"><span class="k">Leave yard</span><span class="v">Roll a 6</span></div>
+    <div class="row"><span class="k">Extra turn</span><span class="v">Roll 6, capture, or reach home</span></div>
+    <div class="row"><span class="k">Three 6s in a row</span><span class="v">Turn ends</span></div>
+    <div class="row"><span class="k">Host migration</span><span class="v">Auto-transfers if host drops</span></div>
     <button class="btn ghost modal-close" id="closeInfo">Close</button>
   </div>
 </div>
 
-<div class="modal-back" id="soundModalBack">
+<!-- Sound Modal -->
+<div class="modal-back" id="soundModal">
   <div class="modal">
     <h3>Sound</h3>
-    <div class="toggle-row">Music <div class="switch on" id="toggleMusic"></div></div>
-    <div class="slider-row">
-      <label><span>Music volume</span><span id="musicVolLabel">60%</span></label>
-      <input type="range" id="musicVol" min="0" max="100" value="60">
+    <div class="toggle-row">
+      <span>Ambient lo-fi pad</span>
+      <div class="switch on" id="swMusic"></div>
     </div>
-    <div class="toggle-row">Sound effects <div class="switch on" id="toggleSfx"></div></div>
     <div class="slider-row">
-      <label><span>Effects volume</span><span id="sfxVolLabel">70%</span></label>
-      <input type="range" id="sfxVol" min="0" max="100" value="70">
+      <label><span>Music level</span><span id="lblMusicVol">45%</span></label>
+      <input type="range" id="rngMusic" min="0" max="100" value="45">
+    </div>
+    <div class="toggle-row">
+      <span>Dice &amp; move SFX</span>
+      <div class="switch on" id="swSfx"></div>
+    </div>
+    <div class="slider-row">
+      <label><span>SFX level</span><span id="lblSfxVol">70%</span></label>
+      <input type="range" id="rngSfx" min="0" max="100" value="70">
     </div>
     <button class="btn ghost modal-close" id="closeSound">Close</button>
   </div>
 </div>
 
 <script>
-(function(){
-"use strict";
+(function () {
+  "use strict";
 
-/* ============================================================
-   AURORA LUDO
-   A calm 4-player Ludo with three ways to play:
-     - vs CPU (2-4 seats, one human + gentle bots)
-     - Local pass & play (2-4 seats, one device)
-     - Online rooms (Firestore-backed room codes, 2-4 seats)
-   ============================================================ */
-
-/* ============================= AUDIO ENGINE (shared aurora sound bed) ============================= */
-const Audio_ = (function(){
-  let ctx = null;
-  let musicOn = true, sfxOn = true;
-  let musicVol = 0.6, sfxVol = 0.7;
-  let musicGain, sfxGain, padGain, noiseGain;
-  let schedulerTimer = null;
-  let nextChordTime = 0;
-  let chordIndex = 0;
-  const chords = [
-    [130.81, 164.81, 196.00, 246.94],
-    [110.00, 138.59, 164.81, 220.00],
-    [116.54, 146.83, 174.61, 233.08],
-    [98.00, 123.47, 146.83, 196.00]
+  /* ============================= CONSTANTS & PATHS ============================= */
+  const COLORS = [
+    { name: "Terracotta", hex: "#d47a6a", dark: "#7a3b31" },
+    { name: "Sage",       hex: "#7fb095", dark: "#3b614d" },
+    { name: "Amber",      hex: "#d9a05b", dark: "#7a5324" },
+    { name: "Slate",      hex: "#6b9bd2", dark: "#32537a" }
   ];
-  let started = false;
 
-  function ensureCtx(){
-    if(!ctx){
-      ctx = new (window.AudioContext||window.webkitAudioContext)();
-      musicGain = ctx.createGain(); musicGain.gain.value = musicVol; musicGain.connect(ctx.destination);
-      sfxGain = ctx.createGain(); sfxGain.gain.value = sfxVol; sfxGain.connect(ctx.destination);
-      padGain = ctx.createGain(); padGain.gain.value = 1; padGain.connect(musicGain);
-      noiseGain = ctx.createGain(); noiseGain.gain.value = 0.04; noiseGain.connect(musicGain);
-      startNoiseBed();
-    }
-    if(ctx.state === 'suspended') ctx.resume();
-  }
+  // 52-square clockwise outer track (row, col on 15x15 grid)
+  const TRACK = [
+    [6,1],[6,2],[6,3],[6,4],[6,5],
+    [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+    [0,7],[0,8],
+    [1,8],[2,8],[3,8],[4,8],[5,8],
+    [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+    [7,14],[8,14],
+    [8,13],[8,12],[8,11],[8,10],[8,9],
+    [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+    [14,7],[14,6],
+    [13,6],[12,6],[11,6],[10,6],[9,6],
+    [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+    [7,0],[6,0]
+  ];
 
-  function startNoiseBed(){
-    const bufferSize = 2*ctx.sampleRate;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let last = 0;
-    for(let i=0;i<bufferSize;i++){
-      const white = Math.random()*2-1;
-      last = (last + 0.02*white) / 1.02;
-      data[i] = last * 3;
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buffer; src.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 420;
-    src.connect(filter); filter.connect(noiseGain);
-    src.start();
-  }
+  // Start index on TRACK for each seat 0..3
+  const START_TRACK = [0, 13, 26, 39];
 
-  function playPadChord(freqs, t, dur){
-    freqs.forEach((f, i)=>{
-      const osc = ctx.createOscillator();
-      osc.type = i%2===0 ? 'sine' : 'triangle';
-      osc.frequency.value = f;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.09/freqs.length*2, t+dur*0.35);
-      g.gain.linearRampToValueAtTime(0.0, t+dur*0.98);
-      osc.connect(g); g.connect(padGain);
-      osc.start(t); osc.stop(t+dur);
-      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.08 + i*0.01;
-      const lfoGain = ctx.createGain(); lfoGain.gain.value = 1.5;
-      lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
-      lfo.start(t); lfo.stop(t+dur);
-    });
-  }
+  // Home stretch (progress 51..55 -> 56 is home center)
+  const HOME_STRETCH = [
+    [[7,1],[7,2],[7,3],[7,4],[7,5]],
+    [[1,7],[2,7],[3,7],[4,7],[5,7]],
+    [[7,13],[7,12],[7,11],[7,10],[7,9]],
+    [[13,7],[12,7],[11,7],[10,7],[9,7]]
+  ];
 
-  function playBell(freq, t, vol){
-    const osc = ctx.createOscillator();
-    osc.type = 'sine'; osc.frequency.value = freq;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t+0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t+1.6);
-    osc.connect(g); g.connect(padGain);
-    osc.start(t); osc.stop(t+1.7);
-  }
+  const HOME_CENTER = [
+    [7, 6.2], [6.2, 7], [7, 7.8], [7.8, 7]
+  ];
 
-  function scheduleLoop(){
-    if(!musicOn){ schedulerTimer = setTimeout(scheduleLoop, 300); return; }
-    const now = ctx.currentTime;
-    while(nextChordTime < now + 2.0){
-      const chord = chords[chordIndex % chords.length];
-      playPadChord(chord, nextChordTime, 8.0);
-      if(Math.random() < 0.85){
-        const notes = [chord[2]*2, chord[3]*2, chord[1]*2, chord[2]*2*1.1892];
-        let bt = nextChordTime + 1.0;
-        const count = 2 + Math.floor(Math.random()*2);
-        for(let i=0;i<count;i++){
-          playBell(notes[i%notes.length], bt, 0.045);
-          bt += 1.6 + Math.random()*1.2;
-        }
-      }
-      chordIndex++;
-      nextChordTime += 8.0;
-    }
-    schedulerTimer = setTimeout(scheduleLoop, 500);
-  }
+  const YARD_SLOTS = [
+    [[1.8,1.8],[1.8,3.6],[3.6,1.8],[3.6,3.6]],
+    [[1.8,10.4],[1.8,12.2],[3.6,10.4],[3.6,12.2]],
+    [[10.4,10.4],[10.4,12.2],[12.2,10.4],[12.2,12.2]],
+    [[10.4,1.8],[10.4,3.6],[12.2,1.8],[12.2,3.6]]
+  ];
 
-  function startMusic(){
-    ensureCtx();
-    if(started) return;
-    started = true;
-    nextChordTime = ctx.currentTime + 0.1;
-    scheduleLoop();
-  }
-
-  function tone(t, freq, dur, type, vol, glideTo){
-    const osc = ctx.createOscillator();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, t);
-    if(glideTo) osc.frequency.linearRampToValueAtTime(glideTo, t+dur);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t+0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
-    osc.connect(g); g.connect(sfxGain);
-    osc.start(t); osc.stop(t+dur+0.02);
-  }
-
-  function noiseBurst(t, dur, freq, vol){
-    const bufferSize = Math.floor(ctx.sampleRate*dur);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for(let i=0;i<bufferSize;i++) data[i] = (Math.random()*2-1) * (1 - i/bufferSize);
-    const src = ctx.createBufferSource(); src.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass'; filter.frequency.value = freq; filter.Q.value = 1.1;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
-    src.connect(filter); filter.connect(g); g.connect(sfxGain);
-    src.start(t); src.stop(t+dur);
-  }
-
-  let playBellPublic = (f,t,v)=>{ ensureCtx(); playBell(f,t,v); };
-
-  const SFX = {
-    diceRoll(){
-      if(!sfxOn||!ctx) return;
-      const t = ctx.currentTime;
-      // a little rattle of clicks (like dice knocking in a cupped hand),
-      // settling into a soft low thud as they come to rest
-      for(let i=0;i<6;i++){
-        const tt = t + i*0.065 + Math.random()*0.02;
-        noiseBurst(tt, 0.05, 850+Math.random()*700, 0.16);
-        tone(tt, 500+Math.random()*300, 0.035, 'triangle', 0.07);
-      }
-      tone(t+0.46, 150, 0.16, 'triangle', 0.15, 90);
-    },
-    diceTick(){ if(!sfxOn||!ctx) return; noiseBurst(ctx.currentTime, 0.035, 1000+Math.random()*500, 0.1); },
-    move(){ if(!sfxOn||!ctx) return; tone(ctx.currentTime, 380, 0.06, 'sine', 0.12); },
-    capture(){
-      if(!sfxOn||!ctx) return;
-      const t = ctx.currentTime;
-      tone(t, 420, 0.24, 'sine', 0.2, 160);
-      tone(t+0.05, 300, 0.22, 'sine', 0.14, 120);
-    },
-    enterHome(){
-      if(!sfxOn||!ctx) return;
-      const t = ctx.currentTime;
-      [523.25,659.25,783.99].forEach((f,i)=> playBellPublic(f, t+i*0.08, 0.26));
-    },
-    win(){
-      if(!sfxOn||!ctx) return;
-      const t = ctx.currentTime;
-      [523.25,659.25,783.99,1046.5].forEach((f,i)=> tone(t+i*0.1, f, 0.42, 'sine', 0.26));
-    },
-    noMoves(){ if(!sfxOn||!ctx) return; tone(ctx.currentTime, 200, 0.1, 'sine', 0.1); },
-    ui(){ if(!sfxOn||!ctx) return; tone(ctx.currentTime, 600, 0.06, 'sine', 0.12); },
-    pause(){ if(!sfxOn||!ctx) return; tone(ctx.currentTime, 300, 0.1, 'triangle', 0.15, 220); }
-  };
-
-  return {
-    init(){ ensureCtx(); startMusic(); },
-    setMusicOn(v){ musicOn = v; },
-    setSfxOn(v){ sfxOn = v; },
-    setMusicVol(v){ musicVol = v; if(musicGain) musicGain.gain.value = v; },
-    setSfxVol(v){ sfxVol = v; if(sfxGain) sfxGain.gain.value = v; },
-    sfx: SFX
-  };
-})();
-
-/* ============================= BACKGROUND AURORA (shared visual identity) ============================= */
-const bgCanvas = document.getElementById('bgCanvas');
-const bgCtx = bgCanvas.getContext('2d');
-let bgW=0, bgH=0, dpr = Math.min(window.devicePixelRatio||1, 2);
-function resizeBg(){
-  bgW = window.innerWidth; bgH = window.innerHeight;
-  bgCanvas.width = bgW*dpr; bgCanvas.height = bgH*dpr;
-  bgCanvas.style.width = bgW+'px'; bgCanvas.style.height = bgH+'px';
-  bgCtx.setTransform(dpr,0,0,dpr,0,0);
-}
-window.addEventListener('resize', resizeBg);
-resizeBg();
-
-const stars = Array.from({length:80}, ()=>({
-  x:Math.random(), y:Math.random(), r:Math.random()*1.4+0.3, phase:Math.random()*Math.PI*2, speed:0.3+Math.random()*0.5
-}));
-const auroraWaves = [
-  {amp:26, len:0.9, speed:0.06, color:'rgba(127,231,196,0.10)', yBase:0.62},
-  {amp:34, len:0.6, speed:-0.045, color:'rgba(185,163,227,0.10)', yBase:0.72},
-  {amp:20, len:1.3, speed:0.03, color:'rgba(242,167,176,0.07)', yBase:0.83}
-];
-let bgTime = 0;
-function drawBg(dt){
-  bgTime += dt;
-  bgCtx.clearRect(0,0,bgW,bgH);
-  const grad = bgCtx.createLinearGradient(0,0,0,bgH);
-  grad.addColorStop(0,'#0c0d1f');
-  grad.addColorStop(0.55,'#12142c');
-  grad.addColorStop(1,'#191a3a');
-  bgCtx.fillStyle = grad;
-  bgCtx.fillRect(0,0,bgW,bgH);
-
-  const mx = bgW*0.84, my = bgH*0.14, mr = Math.min(bgW,bgH)*0.05;
-  const moonGlow = bgCtx.createRadialGradient(mx,my,0,mx,my,mr*6);
-  moonGlow.addColorStop(0,'rgba(245,239,224,0.16)');
-  moonGlow.addColorStop(1,'rgba(245,239,224,0)');
-  bgCtx.fillStyle = moonGlow;
-  bgCtx.fillRect(0,0,bgW,bgH);
-  bgCtx.beginPath(); bgCtx.arc(mx,my,mr,0,Math.PI*2);
-  bgCtx.fillStyle = 'rgba(245,239,224,0.85)';
-  bgCtx.fill();
-
-  stars.forEach(s=>{
-    const tw = 0.5 + 0.5*Math.sin(bgTime*s.speed + s.phase);
-    bgCtx.globalAlpha = 0.12 + tw*0.45;
-    bgCtx.fillStyle = '#F5EFE0';
-    bgCtx.beginPath();
-    bgCtx.arc(s.x*bgW, s.y*bgH, s.r, 0, Math.PI*2);
-    bgCtx.fill();
+  const SAFE_INDICES = new Set();
+  START_TRACK.forEach(o => {
+    SAFE_INDICES.add(o);
+    SAFE_INDICES.add((o + 8) % 52);
   });
-  bgCtx.globalAlpha = 1;
 
-  auroraWaves.forEach(w=>{
-    bgCtx.beginPath();
-    bgCtx.moveTo(0, bgH);
-    for(let x=0;x<=bgW;x+=12){
-      const y = w.yBase*bgH + Math.sin(x*0.002/w.len + bgTime*w.speed)*w.amp
-               + Math.sin(x*0.006/w.len - bgTime*w.speed*1.7)*w.amp*0.4;
-      bgCtx.lineTo(x,y);
+  function seatsForCount(n) {
+    if (n === 2) return [0, 2];
+    if (n === 3) return [0, 1, 2];
+    return [0, 1, 2, 3];
+  }
+
+  function tokenTrackIndex(seat, prog) {
+    if (prog < 0 || prog > 50) return -1;
+    return (START_TRACK[seat] + prog) % 52;
+  }
+
+  function tokenGridPos(seat, tokenIdx, prog) {
+    if (prog < 0) return YARD_SLOTS[seat][tokenIdx];
+    if (prog <= 50) return TRACK[tokenTrackIndex(seat, prog)];
+    if (prog <= 55) return HOME_STRETCH[seat][prog - 51];
+    return HOME_CENTER[seat];
+  }
+
+  /* ============================= AUDIO (LO-FI) ============================= */
+  const AudioSys = (function () {
+    let ctx = null, musicGain = null, sfxGain = null;
+    let musicOn = true, sfxOn = true, musicVol = 0.45, sfxVol = 0.70;
+    let padTimer = null;
+
+    function ensure() {
+      if (ctx) {
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      musicGain = ctx.createGain();
+      musicGain.gain.value = musicOn ? musicVol * 0.25 : 0;
+      musicGain.connect(ctx.destination);
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = sfxOn ? sfxVol : 0;
+      sfxGain.connect(ctx.destination);
+      startPad();
     }
-    bgCtx.lineTo(bgW,bgH);
-    bgCtx.closePath();
-    bgCtx.fillStyle = w.color;
-    bgCtx.fill();
-  });
-}
 
-/* ============================= BOARD GEOMETRY ============================= */
-const COLORS = [
-  {key:'teal',     hex:'#7FE7C4', name:'Teal'},
-  {key:'lavender', hex:'#B9A3E3', name:'Lavender'},
-  {key:'rose',     hex:'#F2A7B0', name:'Rose'},
-  {key:'gold',     hex:'#E8C170', name:'Gold'}
-];
-
-const MASTER_PATH = [
-  [6,1],[6,2],[6,3],[6,4],[6,5],
-  [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
-  [0,7],
-  [0,8],
-  [1,8],[2,8],[3,8],[4,8],[5,8],
-  [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
-  [7,14],
-  [8,14],
-  [8,13],[8,12],[8,11],[8,10],[8,9],
-  [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
-  [14,7],
-  [14,6],
-  [13,6],[12,6],[11,6],[10,6],[9,6],
-  [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
-  [7,0],
-  [6,0]
-];
-const COLOR_OFFSET = [0,13,26,39];
-const HOME_COLUMNS = [
-  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
-  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
-  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
-  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
-];
-const YARD_BOUNDS = [
-  {r0:0,c0:0,r1:5,c1:5},
-  {r0:0,c0:9,r1:5,c1:14},
-  {r0:9,c0:9,r1:14,c1:14},
-  {r0:9,c0:0,r1:14,c1:5}
-];
-const YARD_SLOT_OFFSET = [[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85],[0.85,0.85]];
-const SAFE_INDICES = new Set();
-COLOR_OFFSET.forEach(o=>{ SAFE_INDICES.add(o); SAFE_INDICES.add((o+8)%52); });
-
-function pickSeatColors(n){
-  if(n<=2) return [0,2];
-  if(n===3) return [0,1,2];
-  return [0,1,2,3];
-}
-
-function cellForToken(colorIndex, distance){
-  if(distance <= 0){
-    const b = YARD_BOUNDS[colorIndex];
-    return null; // yard tokens are positioned via yard slot, not a path cell
-  }
-  if(distance <= 51){
-    const idx = (distance - 1 + COLOR_OFFSET[colorIndex]) % 52;
-    return MASTER_PATH[idx];
-  }
-  // 52..57 -> home column cells 0..5
-  const hIdx = distance - 52;
-  return HOME_COLUMNS[colorIndex][Math.min(hIdx,5)];
-}
-
-/* ============================= GAME STATE ============================= */
-let G = null; // active game state object
-/*
-G = {
-  mode: 'cpu'|'local'|'online',
-  seats: [{colorIndex, name, isCPU, uid}], // in turn order
-  tokens: {0:[d,d,d,d], 1:[...], ...}, // keyed by colorIndex, only active colors populated
-  turnSeat: 0,
-  dice: 0,
-  diceRolled: false,
-  sixStreak: 0,
-  awaitingChoice: false, // true when player must pick which token to move
-  validTokens: [], // token indices (0-3) of current color that can move with current dice
-  winnerSeat: null,
-  online: { roomCode, isHost, localUid, roomRef, unsub } // only for online mode
-}
-*/
-let paused = false;
-
-function newTokens(activeColors){
-  const t = {};
-  activeColors.forEach(ci=> t[ci] = [0,0,0,0]);
-  return t;
-}
-
-function startGame(mode, seats, presetTokens, presetTurn){
-  const activeColors = seats.map(s=>s.colorIndex);
-  G = {
-    mode,
-    seats,
-    tokens: presetTokens || newTokens(activeColors),
-    turnSeat: presetTurn || 0,
-    dice: 0,
-    diceRolled: false,
-    sixStreak: 0,
-    awaitingChoice: false,
-    validTokens: [],
-    winnerSeat: null,
-    animating: false,
-    online: G && G.online ? G.online : null
-  };
-  paused = false;
-  document.getElementById('menuRoot').style.display = 'none';
-  document.getElementById('gameArea').style.display = 'flex';
-  document.getElementById('btnPause').style.display = (mode==='online') ? 'none' : 'flex';
-  document.getElementById('overlayGameOver').classList.remove('visible');
-  document.getElementById('overlayPause').classList.remove('visible');
-  buildPlayerList();
-  computeLayout();
-  Audio_.init();
-  snapDieInstant(G.dice||1);
-  updateTurnCaption();
-  renderDice();
-  renderBoard();
-  maybeAutoCPU();
-}
-
-function isMySeatTurn(){
-  if(!G) return false;
-  if(G.mode !== 'online') return G.seats[G.turnSeat] && !G.seats[G.turnSeat].isCPU;
-  const seat = G.seats[G.turnSeat];
-  return seat && !seat.isCPU && seat.uid === G.online.localUid;
-}
-
-function currentColorFinishedCount(colorIndex){
-  return G.tokens[colorIndex].filter(d=>d===57).length;
-}
-
-/* ============================= DICE / MOVES ============================= */
-function rollValue(){ return 1 + Math.floor(Math.random()*6); }
-
-function getValidTokens(colorIndex, r){
-  const toks = G.tokens[colorIndex];
-  const valid = [];
-  for(let i=0;i<4;i++){
-    const d = toks[i];
-    if(d === 57) continue; // already home
-    if(d === 0){
-      if(r === 6) valid.push(i);
-      continue;
-    }
-    const nd = d + r;
-    if(nd <= 57) valid.push(i);
-  }
-  return valid;
-}
-
-function applyMove(colorIndex, tokenIdx, r){
-  const toks = G.tokens[colorIndex];
-  let captured = false, finished = false;
-  if(toks[tokenIdx] === 0){
-    toks[tokenIdx] = 1;
-  } else {
-    toks[tokenIdx] += r;
-  }
-  const nd = toks[tokenIdx];
-  if(nd === 57) finished = true;
-  if(nd <= 51){
-    const cellIdx = (nd - 1 + COLOR_OFFSET[colorIndex]) % 52;
-    if(!SAFE_INDICES.has(cellIdx)){
-      Object.keys(G.tokens).forEach(ciStr=>{
-        const ci = +ciStr;
-        if(ci === colorIndex) return;
-        const otoks = G.tokens[ci];
-        for(let j=0;j<4;j++){
-          if(otoks[j] === 0 || otoks[j] > 51) continue; // yard or home-column tokens can't be captured
-          const oCellIdx = (otoks[j] - 1 + COLOR_OFFSET[ci]) % 52;
-          if(oCellIdx === cellIdx){ otoks[j] = 0; captured = true; }
-        }
-      });
-    }
-  }
-  return { captured, finished };
-}
-
-function checkWinner(){
-  for(let s=0;s<G.seats.length;s++){
-    const ci = G.seats[s].colorIndex;
-    if(currentColorFinishedCount(ci) === 4) return s;
-  }
-  return null;
-}
-
-/* ============================= TURN FLOW ============================= */
-function beginRoll(){
-  if(!G || paused || G.winnerSeat !== null || G.animating) return;
-  if(G.diceRolled || G.awaitingChoice) return;
-  if(!isMySeatTurn()) return;
-  if(G.mode==='online' && !G.online.isHost){ sendActionToHost({kind:'roll'}); return; }
-  doRoll();
-}
-
-function doRoll(){
-  Audio_.sfx.diceRoll();
-  if(G.mode==='online' && G.online.isHost) broadcastToAll({ type:'rolling' });
-  const r = rollValue();
-  spinDieTo(r, 2+Math.floor(Math.random()*2), ()=> onRolled(r));
-}
-
-function onRolled(r){
-  G.dice = r;
-  G.diceRolled = true;
-  const seat = G.seats[G.turnSeat];
-  const ci = seat.colorIndex;
-  const valid = getValidTokens(ci, r);
-  G.validTokens = valid;
-
-  if(valid.length === 0){
-    Audio_.sfx.noMoves();
-    showToast('No moves');
-    syncOnlineState();
-    renderBoard(); renderDice(); updateTurnCaption();
-    setTimeout(()=>{ resolveTurnEnd(r, false, false, false); }, 700);
-    return;
-  }
-
-  if(valid.length === 1){
-    renderBoard(); renderDice(); updateTurnCaption();
-    setTimeout(()=> chooseMove(valid[0]), 450);
-    return;
-  }
-
-  // multiple choices: human picks, CPU picks via heuristic
-  if(seat.isCPU){
-    renderBoard(); renderDice(); updateTurnCaption();
-    setTimeout(()=> chooseMove(pickCpuMove(ci, valid, r)), 700);
-  } else {
-    G.awaitingChoice = true;
-    syncOnlineState();
-    renderBoard(); renderDice(); updateTurnCaption();
-  }
-}
-
-function pickCpuMove(colorIndex, validTokens, r){
-  const toks = G.tokens[colorIndex];
-  // 1) prefer a move that finishes a token
-  for(const i of validTokens){ if(toks[i] + (toks[i]===0?1-0:r) === 57 || (toks[i]!==0 && toks[i]+r===57)) return i; }
-  // 2) prefer a move that captures
-  for(const i of validTokens){
-    const simDist = toks[i]===0 ? 1 : toks[i]+r;
-    if(simDist<=51){
-      const cellIdx = (simDist-1+COLOR_OFFSET[colorIndex])%52;
-      if(!SAFE_INDICES.has(cellIdx)){
-        let capturesHere = false;
-        Object.keys(G.tokens).forEach(ciStr=>{
-          const ci=+ciStr; if(ci===colorIndex) return;
-          G.tokens[ci].forEach(d=>{
-            if(d>0 && d<=51 && (d-1+COLOR_OFFSET[ci])%52===cellIdx) capturesHere = true;
-          });
+    function startPad() {
+      if (padTimer) return;
+      const chords = [
+        [220, 261.63, 329.63, 392],
+        [196, 246.94, 293.66, 349.23],
+        [174.61, 220, 261.63, 329.63],
+        [164.81, 196, 246.94, 293.66]
+      ];
+      let step = 0;
+      const playChord = () => {
+        if (!ctx || !musicOn) return;
+        const notes = chords[step % chords.length];
+        step++;
+        const now = ctx.currentTime;
+        notes.forEach(freq => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.08, now + 1.1);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+          osc.connect(g);
+          g.connect(musicGain);
+          osc.start(now);
+          osc.stop(now + 4.5);
         });
-        if(capturesHere) return i;
-      }
+      };
+      playChord();
+      padTimer = setInterval(playChord, 4200);
     }
-  }
-  // 3) prefer leaving the yard on a 6
-  for(const i of validTokens){ if(toks[i]===0) return i; }
-  // 4) advance the token furthest along
-  let best = validTokens[0];
-  validTokens.forEach(i=>{ if(toks[i] > toks[best]) best = i; });
-  return best;
-}
 
-function chooseMove(tokenIdx){
-  const seat = G.seats[G.turnSeat];
-  const ci = seat.colorIndex;
-  const r = G.dice;
-  const oldTokens = JSON.parse(JSON.stringify(G.tokens));
-  const { captured, finished } = applyMove(ci, tokenIdx, r);
-  G.awaitingChoice = false;
-  G.validTokens = [];
-  G.animating = true;
-  renderDice(); updateTurnCaption();
-
-  animateBoardTransition(oldTokens, G.tokens, withAnimationWatchdog(()=>{
-    G.animating = false;
-    const winSeat = checkWinner();
-    if(winSeat !== null){
-      G.winnerSeat = winSeat;
-      syncOnlineState();
-      renderBoard();
-      setTimeout(()=> endGame(winSeat), 400);
-      return;
+    function click(freq, dur, vol) {
+      if (!sfxOn) return;
+      ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.65), now + dur);
+      g.gain.setValueAtTime(vol || 0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(sfxGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
     }
-    syncOnlineState();
-    renderBoard(); renderDice(); updateTurnCaption();
-    setTimeout(()=> resolveTurnEnd(r, true, captured, finished), 200);
-  }));
-}
 
-function resolveTurnEnd(r, moveHappened, captured, finished){
-  let extra = false;
-  if(r === 6){
-    G.sixStreak++;
-    if(G.sixStreak >= 3){
-      showToast('Three sixes - turn passes');
-      G.sixStreak = 0;
-      extra = false;
-    } else {
-      extra = moveHappened;
+    function diceBounce(idx) {
+      click(360 - idx * 45 + Math.random() * 40, 0.045, 0.14);
     }
-  } else {
-    G.sixStreak = 0;
-  }
-  if(moveHappened && (captured || finished) && !(r===6 && G.sixStreak===0)) extra = true;
-  if(!moveHappened) extra = false;
-
-  G.diceRolled = false;
-  // keep showing the last-rolled face rather than blanking the die between turns
-  if(!extra){
-    G.turnSeat = (G.turnSeat + 1) % G.seats.length;
-  }
-  syncOnlineState();
-  renderDice(); renderBoard(); updateTurnCaption();
-  maybeAutoCPU();
-}
-
-function maybeAutoCPU(){
-  if(!G || paused || G.winnerSeat !== null || G.animating) return;
-  const seat = G.seats[G.turnSeat];
-  if(!seat) return;
-  if(seat.isCPU){
-    if(G.mode==='online' && !G.online.isHost) return; // only host drives CPU seats online
-    setTimeout(()=>{
-      if(!G || paused || G.winnerSeat !== null || G.animating) return;
-      const s2 = G.seats[G.turnSeat];
-      if(!s2 || !s2.isCPU) return;
-      if(!G.diceRolled) doRoll();
-    }, 750);
-  }
-}
-
-/* ============================= UI: player list, dice, toast ============================= */
-function showToast(text){
-  const t = document.getElementById('toast');
-  t.textContent = text;
-  t.classList.add('show');
-  clearTimeout(t._timer);
-  t._timer = setTimeout(()=>t.classList.remove('show'), 1000);
-}
-
-function buildPlayerList(){
-  const list = document.getElementById('playerList');
-  list.innerHTML = '';
-  G.seats.forEach((s,i)=>{
-    const row = document.createElement('div');
-    row.className = 'player-row';
-    row.id = 'prow-'+i;
-    const dot = document.createElement('div');
-    dot.className = 'player-dot';
-    dot.style.background = COLORS[s.colorIndex].hex;
-    dot.style.color = COLORS[s.colorIndex].hex;
-    const name = document.createElement('div');
-    name.className = 'player-name';
-    name.textContent = s.name + (s.isCPU ? ' (CPU)' : '');
-    const meta = document.createElement('div');
-    meta.className = 'player-meta';
-    meta.id = 'pmeta-'+i;
-    row.appendChild(dot); row.appendChild(name); row.appendChild(meta);
-    list.appendChild(row);
-  });
-  const hint = document.getElementById('roomHint');
-  if(G.mode==='online'){
-    hint.style.display='block';
-    hint.textContent = 'Room ' + G.online.roomCode;
-  } else {
-    hint.style.display='none';
-  }
-}
-
-function updatePlayerListMeta(){
-  G.seats.forEach((s,i)=>{
-    const row = document.getElementById('prow-'+i);
-    const meta = document.getElementById('pmeta-'+i);
-    if(!row) return;
-    row.classList.toggle('active', i===G.turnSeat && G.winnerSeat===null);
-    const home = currentColorFinishedCount(s.colorIndex);
-    meta.textContent = home + '/4 home';
-  });
-}
-
-/* ============================= 2D DIE (flat, pip-toggling) =============================
-   A simple flat die: one element, nine pip slots, the right ones lit up per
-   value. "Rolling" just cycles random faces with a little shake while the
-   true value is worked out, then settles. Every client - host, guest, or a
-   CPU turn watched by everyone else - runs the same visual locally: the
-   host knows the value immediately and shakes for a fixed short burst, a
-   guest doesn't know it yet so it shakes indefinitely until told, then
-   settles the moment the real value arrives. */
-const DICE_PATTERNS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-let guestSpinTimer = null;
-
-function setDiceFace(v){
-  const pips = document.querySelectorAll('#dieEl .pip');
-  const on = new Set(DICE_PATTERNS[v] || []);
-  pips.forEach(p=>{
-    const i = +p.dataset.i;
-    p.classList.toggle('on', on.has(i));
-  });
-}
-
-function snapDieInstant(v){
-  stopGuestSpin();
-  document.getElementById('dieEl').classList.remove('rolling');
-  setDiceFace(v || 1);
-}
-
-// Host path: the true value is already known - shake for a fixed short
-// burst cycling random faces, then settle on the real one.
-function spinDieTo(v, extraTurns, onDone){
-  stopGuestSpin();
-  const die = document.getElementById('dieEl');
-  die.classList.add('rolling');
-  let ticks = 0;
-  const shuffle = setInterval(()=>{
-    setDiceFace(1+Math.floor(Math.random()*6));
-    ticks++;
-    if(ticks > 9){
-      clearInterval(shuffle);
-      die.classList.remove('rolling');
-      setDiceFace(v);
-      if(onDone) onDone();
-    }
-  }, 65);
-}
-
-// Guest path: we don't know the result yet (host is authoritative), so keep
-// shaking with random faces indefinitely until the real value arrives.
-function startGuestSpin(){
-  stopGuestSpin();
-  const die = document.getElementById('dieEl');
-  die.classList.add('rolling');
-  guestSpinTimer = setInterval(()=> setDiceFace(1+Math.floor(Math.random()*6)), 90);
-}
-function stopGuestSpin(){
-  if(guestSpinTimer){ clearInterval(guestSpinTimer); guestSpinTimer = null; }
-  document.getElementById('dieEl').classList.remove('rolling');
-}
-
-function renderDice(){
-  if(!G) return;
-  const die = document.getElementById('dieEl');
-  const btn = document.getElementById('btnRoll');
-  const myTurn = isMySeatTurn() && G.winnerSeat===null && !paused;
-  const canRoll = myTurn && !G.diceRolled && !G.awaitingChoice && !G.animating;
-  die.classList.toggle('disabled', !canRoll);
-  btn.disabled = !canRoll;
-}
-
-function updateTurnCaption(){
-  updatePlayerListMeta();
-  const cap = document.getElementById('turnCaption');
-  if(!G || G.winnerSeat!==null){ cap.innerHTML = ''; return; }
-  const seat = G.seats[G.turnSeat];
-  const colorName = COLORS[seat.colorIndex].name;
-  if(isMySeatTurn()){
-    if(G.awaitingChoice) cap.innerHTML = '<b>Your turn</b> - pick a token to move';
-    else if(G.diceRolled) cap.innerHTML = '<b>Your turn</b> - moving…';
-    else cap.innerHTML = '<b>Your turn</b> - roll the die';
-  } else if(seat.isCPU){
-    cap.innerHTML = '<b style="color:'+COLORS[seat.colorIndex].hex+'">'+seat.name+'</b> is thinking…';
-  } else {
-    cap.innerHTML = 'Waiting on <b style="color:'+COLORS[seat.colorIndex].hex+'">'+seat.name+'</b> ('+colorName+')';
-  }
-}
-
-/* ============================= BOARD RENDER ============================= */
-const boardCanvas = document.getElementById('board');
-const boardCtx = boardCanvas.getContext('2d');
-const BOARD_CELLS = 15;
-const BOARD_BASE = 600;
-let boardScale = 1;
-let cellPx = BOARD_BASE/BOARD_CELLS;
-
-function computeLayout(){
-  const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 940;
-  const gameArea = document.getElementById('gameArea');
-  const areaRect = gameArea.getBoundingClientRect();
-  let availH = areaRect.height - 16;
-  let availW = areaRect.width - 16;
-  if(isMobile){
-    const leftPanel = document.querySelector('.panel-col.left').offsetHeight;
-    const rightPanel = document.querySelector('.panel-col.right').offsetHeight;
-    availH -= (leftPanel + rightPanel + 16);
-  } else {
-    availW -= (180*2 + 22*2);
-  }
-  boardScale = Math.min(availH/BOARD_BASE, availW/BOARD_BASE);
-  boardScale = Math.max(0.45, Math.min(boardScale, 1.5));
-  const w = Math.floor(BOARD_BASE*boardScale), h = w;
-  boardCanvas.width = w*dpr; boardCanvas.height = h*dpr;
-  boardCanvas.style.width = w+'px'; boardCanvas.style.height = h+'px';
-  boardCtx.setTransform(dpr*boardScale,0,0,dpr*boardScale,0,0);
-  cellPx = BOARD_BASE/BOARD_CELLS;
-  renderBoard();
-}
-window.addEventListener('resize', computeLayout);
-window.addEventListener('orientationchange', ()=>setTimeout(computeLayout,200));
-
-function cellXY(row,col){ return { x: col*cellPx + cellPx/2, y: row*cellPx + cellPx/2 }; }
-function pixelForYard(ci, tokenIdx){
-  const b = YARD_BOUNDS[ci];
-  const cx = (b.c0+b.c1)/2, cy = (b.r0+b.r1)/2;
-  const off = YARD_SLOT_OFFSET[tokenIdx];
-  return cellXY(cy+off[0], cx+off[1]);
-}
-function pixelForDistance(ci, d){
-  const cell = cellForToken(ci, d);
-  return cellXY(cell[0], cell[1]);
-}
-
-/* ============================= PIECE MOVEMENT ANIMATION ============================= */
-// tokenAnimOverrides holds {ci_tokenIdx: {x,y}} for any token currently mid-hop -
-// renderBoard() draws these separately, on top, instead of at their resting cell.
-let tokenAnimOverrides = {};
-
-// Wraps a "the animation finished" callback so it can only ever run once,
-// whichever fires first: the real animation completing, or a timeout
-// forcing recovery if something ever goes wrong and it never would have.
-// This is the actual fix for a stuck "your turn - moving…" state - even a
-// bug I haven't anticipated can't leave the game frozen forever.
-function withAnimationWatchdog(fn){
-  let fired = false;
-  const watchdogId = setTimeout(()=>{
-    if(fired) return;
-    console.warn('[Ludo] animation watchdog: recovering after a stuck animation');
-    Object.keys(tokenAnimOverrides).forEach(k=> delete tokenAnimOverrides[k]);
-    if(G){
-      G.animating = false;
-      try{ renderBoard(); }catch(e){}
-    }
-    wrapped();
-  }, 4000);
-  function wrapped(...args){
-    if(fired) return;
-    fired = true;
-    clearTimeout(watchdogId);
-    if(!G) return; // player already left the game - nothing left to finish
-    fn(...args);
-  }
-  return wrapped;
-}
-
-function animateBoardTransition(oldTokens, newTokens, onDone){
-  const anims = [];
-  let sawCapture = false, sawFinish = false;
-
-  Object.keys(newTokens).forEach(ciStr=>{
-    const ci = +ciStr;
-    const oldArr = oldTokens[ci] || [0,0,0,0];
-    const newArr = newTokens[ci];
-    for(let i=0;i<4;i++){
-      const od = oldArr[i], nd = newArr[i];
-      if(od === nd) continue;
-      if(nd === 0 && od !== 0){
-        // sent back to the yard
-        const from = pixelForDistance(ci, od);
-        const to = pixelForYard(ci, i);
-        anims.push({ ci, tokenIdx:i, waypoints:[from,to], duration:380, isCapture:true });
-        sawCapture = true;
-      } else if(nd > od){
-        // forward move: hop through every intermediate cell so it never cuts across the board
-        const waypoints = [];
-        waypoints.push(od===0 ? pixelForYard(ci,i) : pixelForDistance(ci,od));
-        const loopStart = od===0 ? 1 : od+1;
-        for(let d=loopStart; d<=nd; d++) waypoints.push(pixelForDistance(ci,d));
-        const steps = Math.max(1, waypoints.length-1);
-        const finishesHome = nd===57;
-        anims.push({ ci, tokenIdx:i, waypoints, duration:Math.max(220, steps*115), isFinish:finishesHome, lastSeg:-1 });
-        if(finishesHome) sawFinish = true;
-      }
-    }
-  });
-
-  if(anims.length===0){ onDone(); return; }
-  if(sawCapture){ showToast('Captured!'); anims.filter(a=>a.isCapture).forEach(()=> Audio_.sfx.capture()); }
-  if(sawFinish) showToast('Home!');
-
-  const start = performance.now();
-  anims.forEach(a=>{ a.startTime = start; a.done = false; });
-
-  function frame(now){
-    try{
-      let allDone = true;
-      anims.forEach(a=>{
-        if(a.done) return;
-        // Defensive: if this animation's waypoints ever come out malformed for
-        // any reason, don't let one bad entry crash the whole loop and leave
-        // the game stuck - just resolve it instantly and move on.
-        if(!a.waypoints || a.waypoints.length < 2){ a.done = true; delete tokenAnimOverrides[a.ci+'_'+a.tokenIdx]; return; }
-        const t = Math.min(1, (now-a.startTime)/a.duration);
-        const segCount = a.waypoints.length-1;
-        const segFloat = t*segCount;
-        const segIndex = Math.min(segCount-1, Math.max(0, Math.floor(segFloat)));
-        const segT = segCount>0 ? segFloat-segIndex : 1;
-        const p0 = a.waypoints[segIndex], p1 = a.waypoints[Math.min(segCount, segIndex+1)];
-        if(!p0 || !p1){ a.done = true; delete tokenAnimOverrides[a.ci+'_'+a.tokenIdx]; return; }
-        const x = p0.x + (p1.x-p0.x)*segT;
-        const y = p0.y + (p1.y-p0.y)*segT;
-        const hopArc = a.isCapture ? 0 : Math.sin(segT*Math.PI) * cellPx*0.14;
-        tokenAnimOverrides[a.ci+'_'+a.tokenIdx] = { x, y: y - hopArc };
-        if(segIndex !== a.lastSeg){ a.lastSeg = segIndex; if(!a.isCapture) Audio_.sfx.diceTick(); }
-        if(t>=1){
-          a.done = true;
-          if(a.isFinish) Audio_.sfx.enterHome();
-          delete tokenAnimOverrides[a.ci+'_'+a.tokenIdx];
-        } else {
-          allDone = false;
-        }
+    function step() { click(520, 0.05, 0.12); }
+    function capture() { click(220, 0.14, 0.22); }
+    function home() { click(660, 0.16, 0.18); }
+    function win() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => click(f, 0.24, 0.16), i * 110);
       });
-      renderBoard();
-      if(!allDone) requestAnimationFrame(frame);
-      else onDone();
-    } catch(e){
-      // Whatever went wrong, never leave the game permanently stuck on
-      // "moving…" - clear everything and let the turn continue.
-      console.warn('[Ludo] token animation hit an error, finishing it early so the game keeps going:', e);
-      Object.keys(tokenAnimOverrides).forEach(k=> delete tokenAnimOverrides[k]);
-      try{ renderBoard(); }catch(e2){}
-      onDone();
-    }
-  }
-  try{
-    requestAnimationFrame(frame);
-  } catch(e){
-    console.warn('[Ludo] animation failed to start, skipping:', e);
-    Object.keys(tokenAnimOverrides).forEach(k=> delete tokenAnimOverrides[k]);
-    onDone();
-  }
-}
-
-function roundRect(ctx,x,y,w,h,r){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);
-  ctx.arcTo(x+w,y,x+w,y+h,r);
-  ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);
-  ctx.arcTo(x,y,x+w,y,r);
-  ctx.closePath();
-}
-
-function pathIndexSet(){
-  const s = new Set();
-  MASTER_PATH.forEach(([r,c])=> s.add(r+'_'+c));
-  return s;
-}
-const PATH_SET = pathIndexSet();
-function isPathCell(r,c){ return PATH_SET.has(r+'_'+c); }
-function isYardCell(r,c){
-  return YARD_BOUNDS.some(b=> r>=b.r0 && r<=b.r1 && c>=b.c0 && c<=b.c1);
-}
-function isHomeColCell(r,c){
-  for(let ci=0;ci<4;ci++){
-    for(const [hr,hc] of HOME_COLUMNS[ci]){ if(hr===r && hc===c) return ci; }
-  }
-  return -1;
-}
-
-let pulseT = 0;
-function renderBoard(){
-  if(!G) return;
-  boardCtx.clearRect(0,0,BOARD_BASE,BOARD_BASE);
-
-  // yards
-  YARD_BOUNDS.forEach((b,ci)=>{
-    const active = G.tokens[ci] !== undefined;
-    const x = b.c0*cellPx, y = b.r0*cellPx;
-    const w = (b.c1-b.c0+1)*cellPx, h = (b.r1-b.r0+1)*cellPx;
-    boardCtx.save();
-    boardCtx.globalAlpha = active ? 1 : 0.35;
-    const col = COLORS[ci].hex;
-    boardCtx.fillStyle = hexToRgba(col, 0.08);
-    roundRect(boardCtx, x+4, y+4, w-8, h-8, 16);
-    boardCtx.fill();
-    boardCtx.strokeStyle = hexToRgba(col, 0.35);
-    boardCtx.lineWidth = 2;
-    roundRect(boardCtx, x+4, y+4, w-8, h-8, 16);
-    boardCtx.stroke();
-    // inner nest
-    const nx = x + w/2, ny = y + h/2;
-    boardCtx.fillStyle = hexToRgba('#0e1024', 0.35);
-    roundRect(boardCtx, nx-w*0.32, ny-h*0.32, w*0.64, h*0.64, 12);
-    boardCtx.fill();
-    boardCtx.restore();
-  });
-
-  // path cells
-  for(let r=0;r<15;r++){
-    for(let c=0;c<15;c++){
-      if(!isPathCell(r,c)) continue;
-      const {x,y} = cellXY(r,c);
-      const cellSize = cellPx-3;
-      boardCtx.save();
-      let masterIdx = MASTER_PATH.findIndex(p=>p[0]===r&&p[1]===c);
-      let ownerColor = null;
-      COLOR_OFFSET.forEach((o,ci)=>{ if(o===masterIdx) ownerColor = ci; });
-      const safe = SAFE_INDICES.has(masterIdx);
-      boardCtx.fillStyle = ownerColor!==null ? hexToRgba(COLORS[ownerColor].hex,0.22) : 'rgba(255,255,255,0.045)';
-      roundRect(boardCtx, x-cellSize/2, y-cellSize/2, cellSize, cellSize, 5);
-      boardCtx.fill();
-      boardCtx.strokeStyle = 'rgba(255,255,255,0.07)';
-      boardCtx.lineWidth = 1;
-      roundRect(boardCtx, x-cellSize/2, y-cellSize/2, cellSize, cellSize, 5);
-      boardCtx.stroke();
-      if(safe){
-        drawStar(x,y,cellPx*0.16, ownerColor!==null?COLORS[ownerColor].hex:'#E8C170');
-      }
-      boardCtx.restore();
-    }
-  }
-
-  // home column cells
-  for(let ci=0;ci<4;ci++){
-    HOME_COLUMNS[ci].forEach(([r,c])=>{
-      const {x,y} = cellXY(r,c);
-      const cellSize = cellPx-3;
-      const active = G.tokens[ci] !== undefined;
-      boardCtx.save();
-      boardCtx.globalAlpha = active?1:0.35;
-      boardCtx.fillStyle = hexToRgba(COLORS[ci].hex, 0.32);
-      roundRect(boardCtx, x-cellSize/2, y-cellSize/2, cellSize, cellSize, 5);
-      boardCtx.fill();
-      boardCtx.restore();
-    });
-  }
-
-  // center triangles
-  drawCenter();
-
-  pulseT += 0.06;
-  // tokens: group by rendered position
-  const groups = {};
-  function pushGroup(key, ci, tokenIdx, x, y){
-    if(!groups[key]) groups[key] = { x, y, items:[] };
-    groups[key].items.push({ci, tokenIdx});
-  }
-  Object.keys(G.tokens).forEach(ciStr=>{
-    const ci = +ciStr;
-    G.tokens[ci].forEach((d, tokenIdx)=>{
-      if(tokenAnimOverrides[ci+'_'+tokenIdx]) return; // drawn separately below, mid-animation
-      if(d===57){
-        const {x,y} = pixelForDistance(ci,57);
-        pushGroup('home_'+ci, ci, tokenIdx, x, y);
-        return;
-      }
-      if(d===0){
-        const {x,y} = pixelForYard(ci, tokenIdx);
-        pushGroup('yard_'+ci+'_'+tokenIdx, ci, tokenIdx, x, y);
-        return;
-      }
-      const {x,y} = pixelForDistance(ci,d);
-      pushGroup(x+'_'+y, ci, tokenIdx, x, y);
-    });
-  });
-
-  const seat = G.seats[G.turnSeat];
-  const showChoices = G.awaitingChoice && seat && !seat.isCPU && isMySeatTurn();
-
-  Object.values(groups).forEach(grp=>{
-    const n = grp.items.length;
-    const r = cellPx*0.30 / Math.min(2,Math.max(1,Math.sqrt(n)));
-    grp.items.forEach((it, i)=>{
-      let dx=0, dy=0;
-      if(n>1){
-        const spread = cellPx*0.24;
-        const positions4 = [[-1,-1],[1,-1],[-1,1],[1,1]];
-        const p = positions4[i % 4];
-        dx = p[0]*spread*0.42; dy = p[1]*spread*0.42;
-      }
-      const tx = grp.x+dx, ty = grp.y+dy;
-      const isMovable = showChoices && it.ci === seat.colorIndex && G.validTokens.includes(it.tokenIdx);
-      drawToken(tx, ty, r, COLORS[it.ci].hex, isMovable);
-      it._tx = tx; it._ty = ty; it._r = r;
-    });
-  });
-
-  // tokens currently mid-animation render on top, at their tweened position
-  Object.keys(tokenAnimOverrides).forEach(key=>{
-    const parts = key.split('_');
-    const ci = +parts[0], tokenIdx = +parts[1];
-    const pos = tokenAnimOverrides[key];
-    drawToken(pos.x, pos.y, cellPx*0.30, COLORS[ci].hex, false);
-  });
-
-  // stash groups for click hit-testing
-  boardCtx._groups = groups;
-}
-
-function drawStar(cx,cy,r,color){
-  boardCtx.save();
-  boardCtx.fillStyle = hexToRgba(color,0.85);
-  boardCtx.beginPath();
-  for(let i=0;i<5;i++){
-    const a1 = -Math.PI/2 + i*(Math.PI*2/5);
-    const a2 = a1 + Math.PI/5;
-    const x1=cx+Math.cos(a1)*r, y1=cy+Math.sin(a1)*r;
-    const x2=cx+Math.cos(a2)*r*0.42, y2=cy+Math.sin(a2)*r*0.42;
-    if(i===0) boardCtx.moveTo(x1,y1); else boardCtx.lineTo(x1,y1);
-    boardCtx.lineTo(x2,y2);
-  }
-  boardCtx.closePath();
-  boardCtx.fill();
-  boardCtx.restore();
-}
-
-function drawCenter(){
-  const cx = cellXY(7,7).x, cy = cellXY(7,7).y;
-  const size = cellPx*1.55;
-  const pts = [
-    [[6,6],[8,6],[7,7]], // top-left color0 triangle approx toward left
-  ];
-  boardCtx.save();
-  boardCtx.translate(cx,cy);
-  const half = size/2;
-  const tris = [
-    {ci:0, pts:[[-half,-half],[-half,half],[0,0]]}, // left
-    {ci:1, pts:[[-half,-half],[half,-half],[0,0]]}, // top
-    {ci:2, pts:[[half,-half],[half,half],[0,0]]},   // right
-    {ci:3, pts:[[-half,half],[half,half],[0,0]]}    // bottom
-  ];
-  tris.forEach(t=>{
-    const active = G.tokens[t.ci]!==undefined;
-    boardCtx.fillStyle = active ? hexToRgba(COLORS[t.ci].hex,0.5) : 'rgba(255,255,255,0.05)';
-    boardCtx.beginPath();
-    boardCtx.moveTo(t.pts[0][0], t.pts[0][1]);
-    boardCtx.lineTo(t.pts[1][0], t.pts[1][1]);
-    boardCtx.lineTo(t.pts[2][0], t.pts[2][1]);
-    boardCtx.closePath();
-    boardCtx.fill();
-  });
-  boardCtx.restore();
-}
-
-function drawToken(x,y,r,color,movable){
-  boardCtx.save();
-  if(movable){
-    const pulse = 0.55 + 0.45*Math.sin(pulseT*3);
-    boardCtx.beginPath();
-    boardCtx.arc(x,y,r*1.55,0,Math.PI*2);
-    boardCtx.fillStyle = hexToRgba(color, 0.18*pulse+0.08);
-    boardCtx.fill();
-    boardCtx.beginPath();
-    boardCtx.arc(x,y,r*1.25,0,Math.PI*2);
-    boardCtx.strokeStyle = hexToRgba(color, 0.6*pulse+0.3);
-    boardCtx.lineWidth = 2.5;
-    boardCtx.stroke();
-  }
-  boardCtx.shadowColor = color;
-  boardCtx.shadowBlur = 8;
-  const grad = boardCtx.createRadialGradient(x-r*0.3,y-r*0.3,r*0.1,x,y,r);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.15, color);
-  grad.addColorStop(1, color);
-  boardCtx.fillStyle = grad;
-  boardCtx.beginPath();
-  boardCtx.arc(x,y,r,0,Math.PI*2);
-  boardCtx.fill();
-  boardCtx.strokeStyle = 'rgba(16,17,42,0.45)';
-  boardCtx.lineWidth = 1.4;
-  boardCtx.stroke();
-  boardCtx.restore();
-}
-
-function hexToRgba(hex, alpha){
-  const h = hex.replace('#','');
-  const r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
-  return `rgba(${r},${g},${b},${alpha})`;
-}
-
-/* ============================= BOARD INPUT ============================= */
-function handleBoardClick(clientX, clientY){
-  if(!G || paused || G.winnerSeat!==null || G.animating) return;
-  if(!G.awaitingChoice) return;
-  if(!isMySeatTurn()) return;
-  const rect = boardCanvas.getBoundingClientRect();
-  const px = (clientX-rect.left) / boardScale;
-  const py = (clientY-rect.top) / boardScale;
-  const seat = G.seats[G.turnSeat];
-  const groups = boardCtx._groups || {};
-  let best = null, bestD = 9999;
-  Object.values(groups).forEach(grp=>{
-    grp.items.forEach(it=>{
-      if(it.ci !== seat.colorIndex || !G.validTokens.includes(it.tokenIdx)) return;
-      const d = Math.hypot(px-it._tx, py-it._ty);
-      if(d < bestD){ bestD = d; best = it.tokenIdx; }
-    });
-  });
-  if(best!==null && bestD < cellPx*0.9){
-    if(G.mode==='online' && !G.online.isHost){ sendActionToHost({kind:'move', tokenIdx:best}); return; }
-    chooseMove(best);
-  }
-}
-boardCanvas.addEventListener('click', e=> handleBoardClick(e.clientX, e.clientY));
-boardCanvas.addEventListener('touchend', e=>{
-  if(e.changedTouches && e.changedTouches[0]){
-    e.preventDefault();
-    handleBoardClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
-  }
-}, {passive:false});
-
-function ludoT9Key(e){
-  if(e.key && e.key.length===1) return e.key;
-  if(e.code && /^Numpad[0-9]$/.test(e.code)) return e.code.slice(6);
-  return ({96:'0',97:'1',98:'2',99:'3',100:'4',101:'5',102:'6',103:'7',104:'8',105:'9',106:'*',35:'#'})[e.keyCode] || e.key || '';
-}
-function ludoTextTarget(el){ return el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable); }
-let ludoMenuIndex = 0;
-function ludoMenuItems(){
-  const screen=document.querySelector('.menu-screen.visible');
-  if(!screen) return [];
-  return Array.prototype.slice.call(screen.querySelectorAll('.mode-card, button:not([disabled]), [data-back]')).filter(el=>el.offsetParent!==null);
-}
-function updateLudoMenuFocus(){
-  const items=ludoMenuItems();
-  if(!items.length) return;
-  if(ludoMenuIndex>=items.length) ludoMenuIndex=0;
-  items.forEach((el,i)=>{
-    el.style.outline = i===ludoMenuIndex ? '2px solid var(--teal)' : '';
-    el.style.outlineOffset = i===ludoMenuIndex ? '3px' : '';
-  });
-}
-function moveLudoMenuFocus(dir){
-  const items=ludoMenuItems();
-  if(!items.length) return;
-  ludoMenuIndex=(ludoMenuIndex+dir+items.length)%items.length;
-  updateLudoMenuFocus();
-  try{ items[ludoMenuIndex].scrollIntoView({block:'nearest'}); }catch(err){}
-}
-function activateLudoMenuFocus(){
-  const items=ludoMenuItems();
-  if(items[ludoMenuIndex]) items[ludoMenuIndex].click();
-}
-window.addEventListener('keydown', e=>{
-  if(ludoTextTarget(e.target)) return;
-  const k=ludoT9Key(e);
-  const inGame=!!G && document.getElementById('gameArea').style.display!=='none';
-  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','1','2','3','4','5','8','0','*','#'].includes(k)) e.preventDefault();
-  if(e.repeat && ['1','2','3','4','5','0','*','#','Enter',' '].includes(k)) return;
-
-  if(inGame){
-    const overVisible=document.getElementById('overlayGameOver').classList.contains('visible');
-    const pauseVisible=document.getElementById('overlayPause').classList.contains('visible');
-    if(overVisible){
-      if(k===' '||k==='Enter'||k==='5'){ document.getElementById('btnPlayAgain').click(); return; }
-      if(k==='0'||k==='Escape'){ document.getElementById('btnBackToMenu').click(); return; }
-      return;
-    }
-    if(pauseVisible && (k===' '||k==='Enter'||k==='5'||k==='0'||k==='Escape')){ togglePause(); return; }
-    if(k===' '||k==='Enter'||k==='5'){ beginRoll(); return; }
-    if(['1','2','3','4'].includes(k) && G.awaitingChoice && isMySeatTurn()){
-      const idx=+k-1;
-      if(G.validTokens.includes(idx)){
-        if(G.mode==='online' && !G.online.isHost) sendActionToHost({kind:'move', tokenIdx:idx});
-        else chooseMove(idx);
-      }
-      return;
-    }
-    if(k==='p'||k==='P'||k==='Escape'||k==='0'){ if(G.mode!=='online') togglePause(); return; }
-    if(k==='*'){ document.getElementById('infoModalBack').classList.add('visible'); return; }
-    if(k==='#'){ document.getElementById('soundModalBack').classList.add('visible'); return; }
-    return;
-  }
-
-  // The same keypad works through the pre-game screens without requiring a mouse.
-  if(k==='ArrowDown'||k==='8'||k==='ArrowRight'||k==='6'){ moveLudoMenuFocus(1); return; }
-  if(k==='ArrowUp'||k==='2'||k==='ArrowLeft'||k==='4'){ moveLudoMenuFocus(-1); return; }
-  if(k==='5'||k==='Enter'||k===' '){ activateLudoMenuFocus(); return; }
-  if(k==='0'||k==='Escape'){
-    const back=document.querySelector('.menu-screen.visible [data-back]');
-    if(back) back.click(); else showScreen('screenMode');
-    ludoMenuIndex=0; updateLudoMenuFocus(); return;
-  }
-  if(k==='*'){ document.getElementById('infoModalBack').classList.add('visible'); return; }
-  if(k==='#'){ document.getElementById('soundModalBack').classList.add('visible'); return; }
-  if(k==='p'||k==='P'||k==='m'||k==='M') return;
-});
-document.getElementById('btnRoll').addEventListener('click', beginRoll);
-document.getElementById('dieEl').addEventListener('click', beginRoll);
-
-/* ============================= PAUSE / GAME OVER ============================= */
-function togglePause(){
-  if(!G || G.mode==='online') return;
-  paused = !paused;
-  document.getElementById('overlayPause').classList.toggle('visible', paused);
-  Audio_.sfx.pause();
-  renderDice();
-}
-document.getElementById('btnPause').addEventListener('click', togglePause);
-document.getElementById('btnResume').addEventListener('click', togglePause);
-document.getElementById('btnQuitToMenu').addEventListener('click', ()=>{ paused=false; backToMenu(); });
-
-function endGame(seatIdx){
-  const seat = G.seats[seatIdx];
-  Audio_.sfx.win();
-  document.getElementById('overTitle').textContent = isMineSeat(seatIdx) ? 'You made it home' : seat.name + ' made it home';
-  document.getElementById('overText').textContent = seat.name + ' (' + COLORS[seat.colorIndex].name + ') brought all four tokens home first.';
-  document.getElementById('overlayGameOver').classList.add('visible');
-  document.getElementById('btnPause').style.display = 'none';
-  try{
-    const w = parseInt(localStorage.getItem('ludo_local_wins')||'0',10);
-    if(isMineSeat(seatIdx)){
-      const newTotal = w+1;
-      localStorage.setItem('ludo_local_wins', String(newTotal));
-      // Firebase is only ever used here - to remember a win count against your
-      // account, if you're signed in on the hub. It never touches gameplay.
-      try{
-        if(window.GameHubCloud && window.GameHubCloud.currentUser()){
-          const u = window.GameHubCloud.currentUser();
-          window.GameHubCloud.pushScore(u.uid, 'ludo', newTotal, u.displayName || 'Player').catch(()=>{});
-        }
-      }catch(e){}
-    }
-  }catch(e){}
-}
-function isMineSeat(seatIdx){
-  const seat = G.seats[seatIdx];
-  if(!seat) return false;
-  if(G.mode==='online') return !seat.isCPU && seat.uid===G.online.localUid;
-  return !seat.isCPU;
-}
-document.getElementById('btnPlayAgain').addEventListener('click', ()=>{
-  if(!G) return;
-  document.getElementById('overlayGameOver').classList.remove('visible');
-  if(G.mode==='online'){
-    if(G.online.isHost) hostRestartGame();
-  } else {
-    startGame(G.mode, G.seats.map(s=>({...s})));
-  }
-});
-document.getElementById('btnBackToMenu').addEventListener('click', backToMenu);
-
-function backToMenu(){
-  if(G && G.mode==='online') leaveOnlineRoom();
-  G = null;
-  document.getElementById('gameArea').style.display = 'none';
-  document.getElementById('menuRoot').style.display = 'flex';
-  showScreen('screenMode');
-}
-
-/* ============================= INFO / SOUND MODALS ============================= */
-document.getElementById('btnInfo').addEventListener('click', ()=> document.getElementById('infoModalBack').classList.add('visible'));
-document.getElementById('closeInfo').addEventListener('click', ()=> document.getElementById('infoModalBack').classList.remove('visible'));
-document.getElementById('btnSound').addEventListener('click', ()=> document.getElementById('soundModalBack').classList.add('visible'));
-document.getElementById('closeSound').addEventListener('click', ()=> document.getElementById('soundModalBack').classList.remove('visible'));
-document.getElementById('btnFullscreen').addEventListener('click', ()=>{
-  if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
-  else document.exitFullscreen();
-});
-document.getElementById('toggleMusic').addEventListener('click', e=>{
-  e.currentTarget.classList.toggle('on');
-  const on = e.currentTarget.classList.contains('on');
-  Audio_.setMusicOn(on);
-  localStorage.setItem('ludo_music_on', on?'1':'0');
-});
-document.getElementById('toggleSfx').addEventListener('click', e=>{
-  e.currentTarget.classList.toggle('on');
-  const on = e.currentTarget.classList.contains('on');
-  Audio_.setSfxOn(on);
-  localStorage.setItem('ludo_sfx_on', on?'1':'0');
-});
-document.getElementById('musicVol').addEventListener('input', e=>{
-  const v = e.target.value/100;
-  Audio_.setMusicVol(v);
-  document.getElementById('musicVolLabel').textContent = e.target.value+'%';
-  localStorage.setItem('ludo_music_vol', v);
-});
-document.getElementById('sfxVol').addEventListener('input', e=>{
-  const v = e.target.value/100;
-  Audio_.setSfxVol(v);
-  document.getElementById('sfxVolLabel').textContent = e.target.value+'%';
-  localStorage.setItem('ludo_sfx_vol', v);
-});
-function loadAudioPrefs(){
-  const mOn = localStorage.getItem('ludo_music_on');
-  const sOn = localStorage.getItem('ludo_sfx_on');
-  const mVol = localStorage.getItem('ludo_music_vol');
-  const sVol = localStorage.getItem('ludo_sfx_vol');
-  if(mOn!==null){ const on = mOn==='1'; document.getElementById('toggleMusic').classList.toggle('on', on); Audio_.setMusicOn(on); }
-  if(sOn!==null){ const on = sOn==='1'; document.getElementById('toggleSfx').classList.toggle('on', on); Audio_.setSfxOn(on); }
-  if(mVol!==null){ Audio_.setMusicVol(parseFloat(mVol)); document.getElementById('musicVol').value = Math.round(parseFloat(mVol)*100); document.getElementById('musicVolLabel').textContent = Math.round(parseFloat(mVol)*100)+'%'; }
-  if(sVol!==null){ Audio_.setSfxVol(parseFloat(sVol)); document.getElementById('sfxVol').value = Math.round(parseFloat(sVol)*100); document.getElementById('sfxVolLabel').textContent = Math.round(parseFloat(sVol)*100)+'%'; }
-}
-loadAudioPrefs();
-(function prefillSavedName(){
-  const saved = getSavedName();
-  if(!saved) return;
-  ['soloNameInput','hostNameInput','joinNameInput'].forEach(id=>{
-    const el = document.getElementById(id);
-    if(el) el.value = saved;
-  });
-})();
-
-/* ============================= MENU NAVIGATION ============================= */
-function showScreen(id){
-  document.querySelectorAll('.menu-screen').forEach(s=> s.classList.remove('visible'));
-  document.getElementById(id).classList.add('visible');
-  ludoMenuIndex = 0;
-  if(typeof updateLudoMenuFocus==='function') updateLudoMenuFocus();
-}
-document.querySelectorAll('[data-back]').forEach(el=>{
-  el.addEventListener('click', ()=> showScreen(el.dataset.back));
-});
-
-let selectedMode = null;
-let selectedCount = 3;
-let hostCount = 4;
-
-document.querySelectorAll('.mode-card[data-mode]').forEach(card=>{
-  card.addEventListener('click', ()=>{
-    Audio_.init();
-    selectedMode = card.dataset.mode;
-    if(selectedMode==='online'){ showScreen('screenOnlineChoice'); return; }
-    document.getElementById('countEyebrow').textContent = selectedMode==='cpu' ? 'Against CPU' : 'Local, pass & play';
-    document.getElementById('soloNameInput').placeholder = selectedMode==='cpu' ? 'Player' : 'Player 1';
-    showScreen('screenCount');
-  });
-});
-
-document.getElementById('countRow').addEventListener('click', e=>{
-  const b = e.target.closest('.count-btn'); if(!b) return;
-  document.querySelectorAll('#countRow .count-btn').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active');
-  selectedCount = +b.dataset.count;
-});
-
-document.getElementById('btnBeginSolo').addEventListener('click', ()=>{
-  Audio_.init();
-  const n = selectedCount;
-  const colors = pickSeatColors(n);
-  const myName = document.getElementById('soloNameInput').value.trim() || 'Player';
-  savePlayerName(myName);
-  const seats = colors.map((ci,i)=>{
-    if(selectedMode==='cpu'){
-      return { colorIndex:ci, name: i===0 ? myName : ('CPU '+COLORS[ci].name), isCPU: i!==0 };
-    }
-    return { colorIndex:ci, name: 'Player '+(i+1), isCPU:false };
-  });
-  startGame(selectedMode, seats);
-});
-
-document.getElementById('cardHost').addEventListener('click', ()=>{ Audio_.init(); showScreen('screenHostSetup'); });
-document.getElementById('cardJoin').addEventListener('click', ()=>{ Audio_.init(); showScreen('screenJoin'); document.getElementById('joinError').style.display='none'; });
-
-document.getElementById('hostCountRow').addEventListener('click', e=>{
-  const b = e.target.closest('.count-btn'); if(!b) return;
-  document.querySelectorAll('#hostCountRow .count-btn').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active');
-  hostCount = +b.dataset.count;
-});
-
-/* ============================= ONLINE: PEER-TO-PEER ROOMS (PeerJS/WebRTC) =============================
-   No backend of ours is involved in gameplay - a host's browser opens a
-   WebRTC peer with an id derived from the room code, and everyone else
-   connects straight to that peer. PeerJS's public broker only helps two
-   browsers find each other; once connected, game messages travel directly
-   between players. Firebase is never touched for any of this.
-   ---------------------------------------------------------------------
-   Message shapes (JSON over the data channel):
-     guest -> host : {kind:'hello', name}
-                      {kind:'roll'}
-                      {kind:'move', tokenIdx}
-     host -> guest : {type:'lobby', maxPlayers, players:[{uid,name,isCPU}]}
-                      {type:'start', seats, tokens}
-                      {type:'state', tokens, turnSeat, dice, diceRolled,
-                       sixStreak, awaitingChoice, validTokens, winnerSeat, seats}
-                      {type:'toast', text}
-                      {type:'closed'}
-   ============================================================ */
-const ROOM_ID_PREFIX = 'auroraludo-';
-
-// A persistent identity for this browser - separate from the transient
-// PeerJS connection id, which changes every time you reconnect. The host
-// uses this token (not the live connection) to recognize "this is the same
-// player coming back" and hand their seat back to them instead of treating
-// them as a stranger.
-function getPlayerToken(){
-  let t = localStorage.getItem('ludo_player_token');
-  if(!t){ t = 'tok_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); localStorage.setItem('ludo_player_token', t); }
-  return t;
-}
-function getSavedName(){ return localStorage.getItem('ludo_player_name') || ''; }
-function savePlayerName(name){ if(name) localStorage.setItem('ludo_player_name', name.slice(0,16)); }
-
-function randomRoomCode(){
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let s = '';
-  for(let i=0;i<5;i++) s += chars[Math.floor(Math.random()*chars.length)];
-  return s;
-}
-
-/* ---- shared peer/lobby state ---- */
-let myPeer = null;              // this tab's Peer object (host or guest)
-let hostConns = [];             // (host only) array of {uid, conn, name, isCPU}
-let lobbyPlayers = [];          // (host only) [{uid,name,isCPU}]
-let lobbyMaxPlayers = 4;
-let lobbyCode = null;
-let lobbyIsHost = false;
-let guestConnToHost = null;     // (guest only) connection object to the host
-let joinTimeoutHandle = null;
-
-function peerAvailable(){ return typeof Peer !== 'undefined'; }
-
-// STUN alone only helps two peers discover their public address - it can't
-// get through every NAT/firewall combination, especially across two
-// different networks (home + mobile, two different offices, etc). TURN is
-// a relay of last resort for exactly those cases. These are two different
-// free public TURN providers (no signup needed) so if one is ever down or
-// rate-limited, the other can still get a connection through.
-const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'turn:openrelay.metered.ca:80', username:'openrelayproject', credential:'openrelayproject' },
-  { urls: 'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject' },
-  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username:'openrelayproject', credential:'openrelayproject' },
-  { urls: 'turn:relay1.expressturn.com:3478', username:'efQXV5723LTZWL2748', credential:'wF4X0xtZjBSl0MEU' }
-];
-const PEER_OPTS = { debug: 2, config: { iceServers: ICE_SERVERS } };
-
-// Surfaces what's actually happening during a join attempt - WebRTC failures
-// are usually silent (no thrown error, it just never connects), so without
-// this the browser console genuinely has nothing to show. Look for these
-// [Ludo] lines if a join ever hangs again.
-function logConn(label, conn){
-  console.log('[Ludo] '+label);
-  const watch = ()=>{
-    const pc = conn.peerConnection;
-    if(!pc){ setTimeout(watch, 200); return; }
-    console.log('[Ludo] ICE state:', pc.iceConnectionState, '| gathering:', pc.iceGatheringState);
-    pc.addEventListener('iceconnectionstatechange', ()=> console.log('[Ludo] ICE state →', pc.iceConnectionState));
-    pc.addEventListener('icegatheringstatechange', ()=> console.log('[Ludo] ICE gathering →', pc.iceGatheringState));
-    pc.addEventListener('icecandidateerror', e=> console.warn('[Ludo] ICE candidate error:', e.errorText || e));
-  };
-  watch();
-}
-
-function resetPeerState(){
-  hostConns.forEach(c=>{ try{ c.conn.close(); }catch(e){} });
-  hostConns = [];
-  lobbyPlayers = [];
-  lobbyCode = null; lobbyIsHost = false;
-  guestConnToHost = null;
-  if(joinTimeoutHandle){ clearTimeout(joinTimeoutHandle); joinTimeoutHandle=null; }
-  if(myPeer){ try{ myPeer.destroy(); }catch(e){} myPeer = null; }
-}
-
-/* ---------------------------- HOST ---------------------------- */
-async function createRoom(){
-  if(!peerAvailable()){ alert('Online play needs a network connection to load the multiplayer library - please check your connection and reload.'); return; }
-  const name = document.getElementById('hostNameInput').value.trim() || 'Host';
-  savePlayerName(name);
-  const btn = document.getElementById('btnCreateRoom');
-  btn.disabled = true; btn.textContent = 'Creating…';
-  resetPeerState();
-  lobbyMaxPlayers = hostCount;
-  lobbyIsHost = true;
-
-  tryOpenHostPeer(name, btn, 0);
-}
-
-function tryOpenHostPeer(name, btn, attempt){
-  const code = randomRoomCode();
-  const peer = new Peer(ROOM_ID_PREFIX + code, PEER_OPTS);
-  let settled = false;
-  const failTimer = setTimeout(()=>{
-    if(settled) return;
-    settled = true;
-    peer.destroy();
-    if(attempt < 5) tryOpenHostPeer(name, btn, attempt+1);
-    else { btn.disabled=false; btn.textContent='Create room'; alert('Could not open a room right now - please try again.'); }
-  }, 6000);
-
-  peer.on('open', ()=>{
-    if(settled) return;
-    settled = true;
-    clearTimeout(failTimer);
-    myPeer = peer;
-    lobbyCode = code;
-    lobbyPlayers = [{ uid:'HOST', name, isCPU:false }];
-    btn.disabled = false; btn.textContent = 'Create room';
-    peer.on('connection', conn => setupHostConnection(conn));
-    peer.on('error', err => console.warn('Peer error', err));
-    enterLobbyUI(code, true);
-    renderLobby();
-  });
-  peer.on('error', err=>{
-    if(settled) return;
-    if(err && err.type === 'unavailable-id'){
-      settled = true; clearTimeout(failTimer); peer.destroy();
-      if(attempt < 5) tryOpenHostPeer(name, btn, attempt+1);
-      else { btn.disabled=false; btn.textContent='Create room'; alert('Could not find a free room code - please try again.'); }
-    }
-  });
-}
-document.getElementById('btnCreateRoom').addEventListener('click', ()=>{ Audio_.init(); createRoom(); });
-
-function setupHostConnection(conn){
-  console.log('[Ludo] incoming connection from', conn.peer);
-  logConn('host: guest connecting…', conn);
-  conn.on('open', ()=> console.log('[Ludo] guest connection open:', conn.peer));
-  conn.on('data', data=> handleHostMessage(conn, data));
-  conn.on('close', ()=> handleGuestLeft(conn));
-  conn.on('error', err=>{ console.warn('[Ludo] guest connection error:', err); handleGuestLeft(conn); });
-}
-
-function tokenForConn(conn){
-  const entry = hostConns.find(c=>c.conn===conn);
-  return entry ? entry.uid : null;
-}
-
-function handleHostMessage(conn, msg){
-  if(!msg || !msg.kind) return;
-  if(msg.kind === 'hello'){
-    const token = msg.token || conn.peer; // fall back gracefully if an old client ever connects without one
-    const name = (msg.name||'Player').slice(0,16);
-
-    if(G && G.mode==='online'){
-      // Game already running - only let this through if it's a genuine
-      // reconnect (same persistent token as an existing seat), not a
-      // stranger trying to join mid-game.
-      const seat = G.seats.find(s=>s.uid===token);
-      if(!seat){ conn.send({ type:'unknown_room' }); return; }
-      const existing = hostConns.find(c=>c.uid===token);
-      if(existing) existing.conn = conn; else hostConns.push({ uid:token, conn, name, isCPU:false });
-      const wasCPU = seat.isCPU;
-      seat.isCPU = false;
-      seat.name = name;
-      conn.send({
-        type:'resume', seats:G.seats, tokens:G.tokens, turnSeat:G.turnSeat, dice:G.dice,
-        diceRolled:G.diceRolled, sixStreak:G.sixStreak, awaitingChoice:G.awaitingChoice,
-        validTokens:G.validTokens, winnerSeat:G.winnerSeat
-      });
-      if(wasCPU) showToast(name + ' reconnected');
-      buildPlayerList();
-      broadcastState();
-      maybeAutoCPU();
-      return;
     }
 
-    // Still in the lobby - a matching token here means they refreshed or
-    // dropped before the game started; just re-point their connection
-    // instead of adding a duplicate seat.
-    const existingIdx = lobbyPlayers.findIndex(p=>p.uid===token);
-    if(existingIdx >= 0){
-      lobbyPlayers[existingIdx].name = name;
-      const hc = hostConns.find(c=>c.uid===token);
-      if(hc) hc.conn = conn; else hostConns.push({ uid:token, conn, name, isCPU:false });
-      renderLobby();
-      broadcastLobby();
-      return;
+    function setMusic(on, vol) {
+      musicOn = on;
+      musicVol = vol;
+      if (musicGain && ctx) musicGain.gain.setTargetAtTime(musicOn ? musicVol * 0.25 : 0, ctx.currentTime, 0.08);
     }
-    if(lobbyPlayers.length >= lobbyMaxPlayers){ conn.send({type:'full'}); return; }
-    hostConns.push({ uid: token, conn, name, isCPU:false });
-    lobbyPlayers.push({ uid: token, name, isCPU:false });
-    renderLobby();
-    broadcastLobby();
-    return;
-  }
-  if(!G || G.mode !== 'online') return;
-  const seat = G.seats[G.turnSeat];
-  if(!seat || seat.uid !== tokenForConn(conn)) return; // not this player's turn - ignore
-  if(msg.kind === 'roll'){
-    if(G.diceRolled || G.awaitingChoice) return;
-    doRoll();
-  } else if(msg.kind === 'move'){
-    if(!G.awaitingChoice) return;
-    if(!G.validTokens.includes(msg.tokenIdx)) return;
-    chooseMove(msg.tokenIdx);
-  }
-}
-
-function handleGuestLeft(conn){
-  const idx = hostConns.findIndex(c=>c.conn===conn);
-  if(idx===-1) return;
-  const left = hostConns[idx];
-  hostConns.splice(idx,1);
-  if(!G || G.mode !== 'online'){
-    // still in lobby
-    lobbyPlayers = lobbyPlayers.filter(p=>p.uid!==left.uid);
-    renderLobby();
-    broadcastLobby();
-    return;
-  }
-  // mid-game: hand their seat to the CPU rather than stalling everyone else.
-  // If they reconnect later, the 'hello' handler above hands it right back.
-  const seat = G.seats.find(s=>s.uid===left.uid);
-  if(seat){
-    seat.isCPU = true;
-    showToast(seat.name + ' disconnected - CPU continues for them');
-    buildPlayerList();
-    broadcastState();
-    maybeAutoCPU();
-  }
-}
-
-function broadcastLobby(){
-  const payload = { type:'lobby', maxPlayers: lobbyMaxPlayers, players: lobbyPlayers };
-  hostConns.forEach(c=>{ try{ c.conn.send(payload); }catch(e){} });
-}
-
-function broadcastToAll(payload){
-  hostConns.forEach(c=>{ try{ c.conn.send(payload); }catch(e){} });
-}
-
-function broadcastState(){
-  if(!G || G.mode!=='online' || !G.online.isHost) return;
-  broadcastToAll({
-    type:'state',
-    tokens: G.tokens, turnSeat: G.turnSeat, dice: G.dice, diceRolled: G.diceRolled,
-    sixStreak: G.sixStreak, awaitingChoice: G.awaitingChoice, validTokens: G.validTokens,
-    winnerSeat: G.winnerSeat, seats: G.seats
-  });
-}
-// same name used throughout the turn-flow code above
-function syncOnlineState(){ broadcastState(); }
-
-async function removeSeat(i){
-  const p = lobbyPlayers[i];
-  if(!p || p.uid==='HOST') return;
-  const hc = hostConns.find(c=>c.uid===p.uid);
-  if(hc){ try{ hc.conn.close(); }catch(e){} hostConns = hostConns.filter(c=>c!==hc); }
-  lobbyPlayers.splice(i,1);
-  renderLobby();
-  broadcastLobby();
-}
-
-document.getElementById('btnAddCpu').addEventListener('click', ()=>{
-  if(lobbyPlayers.length >= lobbyMaxPlayers) return;
-  const cpuNum = lobbyPlayers.filter(p=>p.isCPU).length + 1;
-  lobbyPlayers.push({ uid:'cpu_'+cpuNum+'_'+Date.now().toString(36), name:'CPU '+cpuNum, isCPU:true });
-  renderLobby();
-  broadcastLobby();
-});
-
-document.getElementById('btnStartOnline').addEventListener('click', ()=>{
-  if(lobbyPlayers.length < 2) return;
-  const n = lobbyPlayers.length;
-  const colors = pickSeatColors(n);
-  const tokens = {};
-  colors.forEach(ci=> tokens[ci]=[0,0,0,0]);
-  const seats = lobbyPlayers.map((p,i)=> ({ uid:p.uid, name:p.name, isCPU:p.isCPU, colorIndex:colors[i] }));
-  broadcastToAll({ type:'start', seats, tokens });
-  launchOnlineGameAsHost(seats, tokens);
-});
-
-async function hostRestartGame(){
-  const n = G.seats.length;
-  const colors = pickSeatColors(n);
-  const tokens = {};
-  colors.forEach(ci=> tokens[ci]=[0,0,0,0]);
-  const seats = G.seats.map((s,i)=> ({ uid:s.uid, name:s.name, isCPU:s.isCPU, colorIndex:colors[i] }));
-  broadcastToAll({ type:'start', seats, tokens });
-  launchOnlineGameAsHost(seats, tokens);
-}
-
-function sendActionToHost(payload){
-  if(guestConnToHost){ try{ guestConnToHost.send(payload); }catch(e){} }
-}
-
-/* ---------------------------- GUEST ---------------------------- */
-async function joinRoomFlow(){
-  if(!peerAvailable()){ alert('Online play needs a network connection to load the multiplayer library - please check your connection and reload.'); return; }
-  const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-  const name = document.getElementById('joinNameInput').value.trim() || 'Player';
-  savePlayerName(name);
-  const errEl = document.getElementById('joinError');
-  errEl.style.display = 'none';
-  if(code.length < 4){ errEl.textContent='Enter the room code.'; errEl.style.display='block'; return; }
-
-  const btn = document.getElementById('btnJoinRoom');
-  btn.disabled = true; btn.textContent = 'Joining…';
-  resetPeerState();
-  lobbyIsHost = false;
-  let settled = false;
-
-  function fail(message){
-    if(settled) return;
-    settled = true;
-    if(joinTimeoutHandle){ clearTimeout(joinTimeoutHandle); joinTimeoutHandle=null; }
-    btn.disabled = false; btn.textContent = 'Join room';
-    errEl.textContent = message; errEl.style.display = 'block';
-    resetPeerState();
-  }
-
-  const peer = new Peer(undefined, PEER_OPTS);
-  peer.on('open', id=>{
-    console.log('[Ludo] guest peer open, my id:', id, '- connecting to', ROOM_ID_PREFIX+code);
-    myPeer = peer;
-    const conn = peer.connect(ROOM_ID_PREFIX + code, { reliable:true });
-    guestConnToHost = conn;
-    logConn('guest: dialing host…', conn);
-
-    // Discovering the host is usually instant; actually establishing the
-    // WebRTC connection can take longer on tricky networks (that's what the
-    // TURN relay above is for), so this timeout is generous on purpose.
-    joinTimeoutHandle = setTimeout(()=>{
-      console.warn('[Ludo] join timed out waiting for connection to open. If the console above never showed "ICE state → connected", the two networks likely couldn\'t reach each other even via TURN.');
-      fail("Couldn't reach that room - check the code, or the host's connection may be blocking direct play.");
-    }, 15000);
-
-    conn.on('open', ()=>{
-      console.log('[Ludo] connection to host open');
-      if(settled) return;
-      settled = true;
-      clearTimeout(joinTimeoutHandle); joinTimeoutHandle = null;
-      conn.send({ kind:'hello', name, token:getPlayerToken() });
-      conn.on('data', data=> handleGuestMessage(data));
-      conn.on('close', ()=> handleLostHostConnection());
-      btn.disabled = false; btn.textContent = 'Join room';
-      lobbyCode = code;
-      localStorage.setItem('ludo_last_room', code);
-      enterLobbyUI(code, false);
-    });
-    conn.on('error', err=>{ console.warn('[Ludo] connection error:', err); fail('Could not connect to that room - please try again.'); });
-  });
-  peer.on('error', err=>{
-    console.warn('[Ludo] peer error:', err && err.type, err);
-    if(err && err.type === 'peer-unavailable'){
-      fail('No room found with that code.');
-    } else if(err && err.type === 'network'){
-      fail('Network error - check your connection and try again.');
-    } else {
-      fail('Could not connect - please try again.');
+    function setSfx(on, vol) {
+      sfxOn = on;
+      sfxVol = vol;
+      if (sfxGain && ctx) sfxGain.gain.setTargetAtTime(sfxOn ? sfxVol : 0, ctx.currentTime, 0.05);
     }
-  });
-}
-document.getElementById('btnJoinRoom').addEventListener('click', ()=>{ Audio_.init(); joinRoomFlow(); });
 
-/* ---------------------------- GUEST RECONNECT ---------------------------- */
-// Fires whenever the live connection to the host drops - during an active
-// game (not just in the lobby). We keep retrying with the same persistent
-// token and name rather than dumping the person back to the main menu, so a
-// blip in their network doesn't cost them their seat.
-let reconnectAttempts = 0;
-const MAX_RECONNECT_ATTEMPTS = 5;
-let reconnecting = false;
+    return { ensure, diceBounce, step, capture, home, win, setMusic, setSfx };
+  })();
 
-function showReconnectOverlay(show, text, giveUp){
-  const ov = document.getElementById('overlayReconnect');
-  ov.classList.toggle('visible', !!show);
-  if(text) document.getElementById('reconnectText').textContent = text;
-  document.getElementById('btnReconnectNow').style.display = giveUp ? 'inline-block' : 'none';
-}
-document.getElementById('btnReconnectNow').addEventListener('click', ()=>{ reconnectAttempts = 0; tryGuestReconnect(); });
-document.getElementById('btnGiveUpReconnect').addEventListener('click', ()=>{
-  showReconnectOverlay(false);
-  resetPeerState();
-  localStorage.removeItem('ludo_last_room');
-  backToMenu();
-});
+  /* ============================= 3D DIE ============================= */
+  const dieCube = document.getElementById("dieCube");
+  const dieShadow = document.getElementById("dieShadow");
+  const dieStage = document.getElementById("dieStage");
 
-function handleLostHostConnection(){
-  if(reconnecting) return; // already mid-retry loop
-  if(!lobbyCode) return; // never joined a room - nothing to reconnect to
-  reconnecting = true;
-  reconnectAttempts = 0;
-  if(G && G.mode==='online') showReconnectOverlay(true, 'Lost the connection to the host. Reconnecting…');
-  else showToast('Lost connection to host - reconnecting…');
-  tryGuestReconnect();
-}
-
-function tryGuestReconnect(){
-  if(!lobbyCode){ reconnecting = false; return; }
-  reconnectAttempts++;
-  const inGame = G && G.mode==='online';
-  if(reconnectAttempts > MAX_RECONNECT_ATTEMPTS){
-    if(inGame) showReconnectOverlay(true, "Couldn't reach the host - they may have closed the room or lost their own connection.", true);
-    else showToast("Couldn't reach the host - the room may be gone");
-    reconnecting = false;
-    return;
-  }
-  if(inGame) showReconnectOverlay(true, 'Reconnecting… (attempt '+reconnectAttempts+' of '+MAX_RECONNECT_ATTEMPTS+')');
-  const code = lobbyCode;
-  const name = getSavedName() || 'Player';
-  let settled = false;
-  const peer = new Peer(undefined, PEER_OPTS);
-
-  const retryLater = ()=>{
-    if(settled) return; settled = true;
-    try{ peer.destroy(); }catch(e){}
-    setTimeout(tryGuestReconnect, 1500);
+  // Pip layouts in 3x3 grid for values 1..6
+  const PIP_MAP = {
+    1: [0,0,0, 0,1,0, 0,0,0],
+    2: [1,0,0, 0,0,0, 0,0,1],
+    3: [1,0,0, 0,1,0, 0,0,1],
+    4: [1,0,1, 0,0,0, 1,0,1],
+    5: [1,0,1, 0,1,0, 1,0,1],
+    6: [1,0,1, 1,0,1, 1,0,1]
   };
 
-  const failTimer = setTimeout(retryLater, 8000);
-
-  peer.on('open', ()=>{
-    const conn = peer.connect(ROOM_ID_PREFIX + code, { reliable:true });
-    conn.on('open', ()=>{
-      if(settled) return; settled = true; clearTimeout(failTimer);
-      myPeer = peer;
-      guestConnToHost = conn;
-      conn.send({ kind:'hello', name, token:getPlayerToken() });
-      conn.on('data', data=> handleGuestMessage(data));
-      conn.on('close', ()=> handleLostHostConnection());
-      // In-game reconnects get confirmed by the host's 'resume' message
-      // (which clears reconnecting/hides the overlay itself). A lobby-phase
-      // reconnect has no such confirmation step, so clear it here instead.
-      if(!inGame){ reconnecting = false; }
+  (function buildCubeFaces() {
+    [1, 2, 3, 4, 5, 6].forEach(val => {
+      const face = document.createElement("div");
+      face.className = "die-face face-" + val;
+      PIP_MAP[val].forEach(on => {
+        const p = document.createElement("div");
+        p.className = "pip" + (on ? " on" : "");
+        face.appendChild(p);
+      });
+      dieCube.appendChild(face);
     });
-    conn.on('error', ()=> retryLater());
-  });
-  peer.on('error', err=>{
-    if(settled) return;
-    if(err && err.type === 'peer-unavailable'){
-      settled = true; clearTimeout(failTimer);
-      if(inGame) showReconnectOverlay(true, "The room is gone - the host may have closed it.", true);
-      else showToast('That room no longer exists');
-      reconnecting = false;
-    } else {
-      retryLater();
-    }
-  });
-}
+  })();
 
-/* ---------------------------- REJOIN FROM MAIN MENU ---------------------------- */
-// Covers the other half of "reconnecting": the tab itself was closed and
-// reopened, rather than just a network blip mid-game. Same token, same
-// saved name, same mechanism as the live-reconnect path above.
-(function offerMenuRejoin(){
-  const last = localStorage.getItem('ludo_last_room');
-  if(!last || !peerAvailable()) return;
-  document.getElementById('rejoinBox').style.display = 'block';
-  document.getElementById('rejoinText').textContent = 'You were in room ' + last + ' - rejoin as ' + (getSavedName()||'yourself') + '?';
-  document.getElementById('btnRejoin').addEventListener('click', ()=>{
-    const btn = document.getElementById('btnRejoin');
-    btn.disabled = true; btn.textContent = 'Rejoining…';
-    const name = getSavedName() || 'Player';
-    resetPeerState();
-    lobbyIsHost = false;
-    let settled = false;
-    const peer = new Peer(undefined, PEER_OPTS);
-    const fail = (msg)=>{
-      if(settled) return; settled = true;
-      btn.disabled = false; btn.textContent = 'Rejoin that room';
-      document.getElementById('rejoinText').textContent = msg;
-      resetPeerState();
-      localStorage.removeItem('ludo_last_room');
+  // Target rotation (deg) so that face N points toward the viewer
+  const FACE_ROT = {
+    1: { x: 0,   y: 0 },
+    2: { x: 0,   y: -90 },
+    3: { x: -90, y: 0 },
+    4: { x: 90,  y: 0 },
+    5: { x: 0,   y: 90 },
+    6: { x: 0,   y: 180 }
+  };
+
+  let dieRot = { x: -18, y: 24, z: 0 };
+  let dieAnimId = null;
+
+  function setDieInstant(val) {
+    if (dieAnimId) { cancelAnimationFrame(dieAnimId); dieAnimId = null; }
+    const target = FACE_ROT[val || 1];
+    dieRot = { x: target.x - 10, y: target.y + 14, z: 0 };
+    dieCube.style.transform = `translateY(0px) rotateX(${dieRot.x}deg) rotateY(${dieRot.y}deg) rotateZ(0deg)`;
+    dieShadow.style.transform = "scale(1)";
+    dieShadow.style.opacity = "0.55";
+  }
+
+  function animateDieRoll(targetVal, onDone) {
+    if (dieAnimId) cancelAnimationFrame(dieAnimId);
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setDieInstant(targetVal);
+      if (onDone) onDone();
+      return;
+    }
+
+    const start = performance.now();
+    const duration = 740;
+    const startX = dieRot.x;
+    const startY = dieRot.y;
+    const startZ = dieRot.z;
+    const base = FACE_ROT[targetVal];
+    // Add full 360 spins so it tumbles naturally across axes
+    const endX = base.x - 10 + 360 * (2 + Math.floor(Math.random() * 2));
+    const endY = base.y + 14 + 360 * (2 + Math.floor(Math.random() * 2));
+    const endZ = 360 * (Math.random() < 0.5 ? 1 : -1);
+
+    let bounce1Fired = false;
+    let bounce2Fired = false;
+
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+    function frame(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const e = easeOutCubic(t);
+
+      // Two damped bounces: main arc [0..0.68], second hop [0.68..1.0]
+      let height = 0;
+      if (t < 0.68) {
+        const u = t / 0.68;
+        height = Math.sin(u * Math.PI) * 34;
+      } else {
+        if (!bounce1Fired) { bounce1Fired = true; AudioSys.diceBounce(0); }
+        const u = (t - 0.68) / 0.32;
+        height = Math.sin(u * Math.PI) * 10;
+        if (t > 0.94 && !bounce2Fired) { bounce2Fired = true; AudioSys.diceBounce(1); }
+      }
+
+      const rx = startX + (endX - startX) * e;
+      const ry = startY + (endY - startY) * e;
+      const rz = startZ + (endZ - startZ) * e;
+
+      dieCube.style.transform = `translateY(${-height.toFixed(1)}px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg)`;
+      const shScale = Math.max(0.55, 1 - height / 60);
+      dieShadow.style.transform = `scale(${shScale.toFixed(2)})`;
+      dieShadow.style.opacity = String((0.55 * shScale).toFixed(2));
+
+      if (t < 1) {
+        dieAnimId = requestAnimationFrame(frame);
+      } else {
+        dieAnimId = null;
+        dieRot = { x: base.x - 10, y: base.y + 14, z: 0 };
+        dieCube.style.transform = `translateY(0px) rotateX(${dieRot.x}deg) rotateY(${dieRot.y}deg) rotateZ(0deg)`;
+        dieShadow.style.transform = "scale(1)";
+        dieShadow.style.opacity = "0.55";
+        if (onDone) onDone();
+      }
+    }
+
+    AudioSys.diceBounce(0);
+    dieAnimId = requestAnimationFrame(frame);
+  }
+
+  /* ============================= GAME STATE ============================= */
+  const canvas = document.getElementById("board");
+  const ctx2d = canvas.getContext("2d");
+
+  let mode = "cpu"; // 'cpu' | 'local' | 'online'
+  let localCount = 4;
+  let hostCount = 4;
+  let animatingRoll = false;
+  let animatingMove = false;
+  let pulsePhase = 0;
+
+  // Authoritative state (also synced in stateJson for online)
+  let G = null;
+
+  function makeFreshGame(seats, players) {
+    return {
+      seats: seats.slice(),
+      players: players,
+      tokens: [[-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1]],
+      turnIdx: 0,
+      phase: "roll", // 'roll' | 'move' | 'finished'
+      dice: 0,
+      rollSeq: 0,
+      sixStreak: 0,
+      winnerSeat: -1,
+      lastEvent: ""
     };
-    const failTimer = setTimeout(()=> fail("Couldn't reach that room anymore."), 10000);
-    peer.on('open', ()=>{
-      myPeer = peer;
-      const conn = peer.connect(ROOM_ID_PREFIX + last, { reliable:true });
-      conn.on('open', ()=>{
-        if(settled) return; settled = true; clearTimeout(failTimer);
-        guestConnToHost = conn;
-        conn.send({ kind:'hello', name, token:getPlayerToken() });
-        conn.on('data', data=> handleGuestMessage(data));
-        conn.on('close', ()=> handleLostHostConnection());
-        lobbyCode = last;
-      });
-      conn.on('error', ()=> fail("Couldn't reach that room anymore."));
+  }
+
+  function validTokensFor(state, seat, roll) {
+    const arr = state.tokens[seat];
+    const out = [];
+    for (let i = 0; i < 4; i++) {
+      const p = arr[i];
+      if (p === 56) continue;
+      if (p === -1) {
+        if (roll === 6) out.push(i);
+      } else if (p + roll <= 56) {
+        out.push(i);
+      }
+    }
+    return out;
+  }
+
+  function applyMoveToState(state, seat, tokenIdx) {
+    const roll = state.dice;
+    const prev = state.tokens[seat][tokenIdx];
+    const next = prev === -1 ? 0 : prev + roll;
+    state.tokens[seat][tokenIdx] = next;
+
+    let captured = false;
+    let reachedHome = next === 56;
+
+    if (next >= 0 && next <= 50) {
+      const tIdx = tokenTrackIndex(seat, next);
+      if (!SAFE_INDICES.has(tIdx)) {
+        state.seats.forEach(otherSeat => {
+          if (otherSeat === seat) return;
+          for (let j = 0; j < 4; j++) {
+            const op = state.tokens[otherSeat][j];
+            if (op >= 0 && op <= 50 && tokenTrackIndex(otherSeat, op) === tIdx) {
+              state.tokens[otherSeat][j] = -1;
+              captured = true;
+            }
+          }
+        });
+      }
+    }
+
+    if (state.tokens[seat].every(p => p === 56)) {
+      state.winnerSeat = seat;
+      state.phase = "finished";
+      state.lastEvent = playerForSeat(state, seat).name + " won the match.";
+      return { captured, reachedHome, won: true };
+    }
+
+    if (roll === 6 || captured || reachedHome) {
+      state.phase = "roll";
+      state.dice = 0;
+      state.lastEvent = captured ? "Capture! Bonus roll." : reachedHome ? "Home! Bonus roll." : "Rolled a 6. Roll again.";
+    } else {
+      state.turnIdx = (state.turnIdx + 1) % state.seats.length;
+      state.phase = "roll";
+      state.dice = 0;
+      state.sixStreak = 0;
+      state.lastEvent = "";
+    }
+    return { captured, reachedHome, won: false };
+  }
+
+  function playerForSeat(state, seat) {
+    return state.players.find(p => p.seat === seat) || { name: COLORS[seat].name, isCPU: false, connected: true };
+  }
+
+  function currentSeat(state) {
+    return state.seats[state.turnIdx];
+  }
+
+  function currentPlayer(state) {
+    return playerForSeat(state, currentSeat(state));
+  }
+
+  /* ============================= FIRESTORE ONLINE + HOST MIGRATION ============================= */
+  const db = firebase.firestore();
+  const ROOMS_COL = db.collection("ludo_rooms");
+  const STALE_HOST_MS = 12000;
+  const HEARTBEAT_MS = 5000;
+  const WATCHDOG_MS = 3000;
+
+  function getPlayerToken() {
+    let t = localStorage.getItem("ludo_player_token");
+    if (!t) {
+      t = "tok_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem("ludo_player_token", t);
+    }
+    return t;
+  }
+  const MY_UID = getPlayerToken();
+
+  function getSavedName() { return localStorage.getItem("ludo_player_name") || ""; }
+  function savePlayerName(name) { if (name) localStorage.setItem("ludo_player_name", name.slice(0, 16)); }
+
+  let onlineRoomCode = null;
+  let onlineDoc = null;
+  let onlineUnsub = null;
+  let heartbeatTimer = null;
+  let watchdogTimer = null;
+  let lastSeenRollSeq = 0;
+  let cpuTimer = null;
+
+  function randomRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+
+  function friendlyFirestoreError(err) {
+    const msg = (err && err.message) || "";
+    const code = (err && err.code) || "";
+    if (code === "permission-denied" || msg.includes("Missing or insufficient permissions")) {
+      return "Firestore rules blocked access to ludo_rooms. Add 'match /ludo_rooms/{roomId} { allow read, write: if true; }' in Firebase Console.";
+    }
+    return msg || "Could not reach Firestore. Check your connection and try again.";
+  }
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!msg) { el.classList.remove("visible"); el.textContent = ""; return; }
+    el.textContent = msg;
+    el.classList.add("visible");
+  }
+
+  function stopOnlineTimers() {
+    if (onlineUnsub) { onlineUnsub(); onlineUnsub = null; }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    if (watchdogTimer) { clearInterval(watchdogTimer); watchdogTimer = null; }
+  }
+
+  async function mutateRoom(code, mutator) {
+    const ref = ROOMS_COL.doc(code);
+    return db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error("Room not found.");
+      const doc = snap.data();
+      const state = JSON.parse(doc.stateJson);
+      const res = mutator(doc, state);
+      if (res === false) return null;
+      doc.version = (doc.version || 0) + 1;
+      doc.updatedAt = Date.now();
+      doc.stateJson = JSON.stringify(state);
+      tx.set(ref, doc);
+      return { doc, state };
     });
-    peer.on('error', err=>{
-      if(err && err.type==='peer-unavailable') fail('That room no longer exists.');
-      else fail('Could not connect - please try again.');
+  }
+
+  function startOnlineWatchers(code) {
+    stopOnlineTimers();
+    onlineRoomCode = code;
+    localStorage.setItem("ludo_last_room", code);
+
+    onlineUnsub = ROOMS_COL.doc(code).onSnapshot(snap => {
+      if (!snap.exists) {
+        showToast("Room closed.");
+        leaveOnlineRoom();
+        return;
+      }
+      const doc = snap.data();
+      onlineDoc = doc;
+      const state = JSON.parse(doc.stateJson);
+
+      if (doc.status === "lobby") {
+        G = state;
+        renderLobby(doc, state);
+      } else {
+        const wasMenu = document.getElementById("menuRoot").style.display !== "none";
+        if (wasMenu) {
+          mode = "online";
+          enterGameScreen();
+        }
+        const prevRollSeq = lastSeenRollSeq;
+        G = state;
+        if (state.rollSeq > prevRollSeq && state.dice > 0) {
+          lastSeenRollSeq = state.rollSeq;
+          animatingRoll = true;
+          animateDieRoll(state.dice, () => {
+            animatingRoll = false;
+            renderGame();
+            maybeScheduleCpu();
+          });
+        } else {
+          if (state.dice > 0 && !animatingRoll) setDieInstant(state.dice);
+          renderGame();
+          maybeScheduleCpu();
+        }
+        if (state.lastEvent) showToast(state.lastEvent);
+      }
+    }, err => {
+      showError("lobbyError", friendlyFirestoreError(err));
+    });
+
+    // Heartbeat: keep my lastSeen fresh
+    heartbeatTimer = setInterval(() => {
+      if (!onlineRoomCode) return;
+      mutateRoom(onlineRoomCode, (doc, state) => {
+        const me = state.players.find(p => p.uid === MY_UID);
+        if (!me) return false;
+        me.lastSeen = Date.now();
+        me.connected = true;
+        return true;
+      }).catch(() => {});
+    }, HEARTBEAT_MS);
+
+    // Host migration watchdog: if host lastSeen > 12s, lowest-seat connected human takes over
+    watchdogTimer = setInterval(() => {
+      if (!onlineRoomCode || !onlineDoc) return;
+      const state = JSON.parse(onlineDoc.stateJson);
+      const host = state.players.find(p => p.uid === onlineDoc.hostUid);
+      const now = Date.now();
+      const hostStale = !host || !host.connected || (now - (host.lastSeen || 0) > STALE_HOST_MS);
+      if (!hostStale) return;
+
+      const candidates = state.players
+        .filter(p => !p.isCPU && p.connected && (now - (p.lastSeen || 0) <= STALE_HOST_MS))
+        .sort((a, b) => a.seat - b.seat);
+
+      if (candidates.length && candidates[0].uid === MY_UID) {
+        mutateRoom(onlineRoomCode, (doc, st) => {
+          const curHost = st.players.find(p => p.uid === doc.hostUid);
+          const tNow = Date.now();
+          if (curHost && curHost.connected && (tNow - (curHost.lastSeen || 0) <= STALE_HOST_MS)) {
+            return false; // someone else already refreshed or migrated
+          }
+          if (curHost) curHost.connected = false;
+          const next = st.players
+            .filter(p => !p.isCPU && p.connected && p.uid !== doc.hostUid)
+            .sort((a, b) => a.seat - b.seat)[0];
+          if (!next) return false;
+          doc.hostUid = next.uid;
+          st.lastEvent = "Host disconnected. " + next.name + " is now the host.";
+          return true;
+        }).catch(() => {});
+      }
+    }, WATCHDOG_MS);
+  }
+
+  async function createOnlineRoom() {
+    const name = document.getElementById("hostNameInput").value.trim() || "Host";
+    savePlayerName(name);
+    showError("hostError", "");
+    const btn = document.getElementById("btnCreateRoom");
+    btn.disabled = true;
+    btn.textContent = "Creating...";
+
+    try {
+      const code = randomRoomCode();
+      const seats = seatsForCount(hostCount);
+      const state = makeFreshGame(seats, [
+        { uid: MY_UID, name, seat: seats[0], isCPU: false, lastSeen: Date.now(), connected: true }
+      ]);
+      const doc = {
+        code,
+        status: "lobby",
+        hostUid: MY_UID,
+        version: 1,
+        updatedAt: Date.now(),
+        maxPlayers: hostCount,
+        stateJson: JSON.stringify(state)
+      };
+      await ROOMS_COL.doc(code).set(doc);
+      showMenuScreen("screenLobby");
+      startOnlineWatchers(code);
+    } catch (err) {
+      showError("hostError", friendlyFirestoreError(err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Create room";
+    }
+  }
+
+  async function joinOnlineRoom(explicitCode) {
+    const code = (explicitCode || document.getElementById("joinCodeInput").value).trim().toUpperCase();
+    const name = document.getElementById("joinNameInput").value.trim() || getSavedName() || "Player";
+    if (code.length !== 5) {
+      showError("joinError", "Enter a 5-character room code.");
+      return;
+    }
+    savePlayerName(name);
+    showError("joinError", "");
+    const btn = document.getElementById("btnJoinRoom");
+    btn.disabled = true;
+    btn.textContent = "Joining...";
+
+    try {
+      await mutateRoom(code, (doc, state) => {
+        const existing = state.players.find(p => p.uid === MY_UID);
+        if (existing) {
+          existing.name = name;
+          existing.connected = true;
+          existing.lastSeen = Date.now();
+          return true;
+        }
+        if (doc.status !== "lobby") {
+          throw new Error("That match has already started.");
+        }
+        const usedSeats = new Set(state.players.map(p => p.seat));
+        const freeSeat = state.seats.find(s => !usedSeats.has(s));
+        if (freeSeat === undefined) {
+          throw new Error("This room is full.");
+        }
+        state.players.push({
+          uid: MY_UID,
+          name,
+          seat: freeSeat,
+          isCPU: false,
+          lastSeen: Date.now(),
+          connected: true
+        });
+        return true;
+      });
+      showMenuScreen("screenLobby");
+      startOnlineWatchers(code);
+    } catch (err) {
+      showError("joinError", friendlyFirestoreError(err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Join room";
+    }
+  }
+
+  async function leaveOnlineRoom() {
+    const code = onlineRoomCode;
+    stopOnlineTimers();
+    onlineRoomCode = null;
+    onlineDoc = null;
+    if (code) {
+      try {
+        await mutateRoom(code, (doc, state) => {
+          const me = state.players.find(p => p.uid === MY_UID);
+          if (!me) return false;
+          if (doc.status === "lobby") {
+            state.players = state.players.filter(p => p.uid !== MY_UID);
+          } else {
+            me.connected = false;
+          }
+          if (doc.hostUid === MY_UID) {
+            const nextHost = state.players
+              .filter(p => !p.isCPU && p.connected && p.uid !== MY_UID)
+              .sort((a, b) => a.seat - b.seat)[0];
+            if (nextHost) {
+              doc.hostUid = nextHost.uid;
+              state.lastEvent = me.name + " left. " + nextHost.name + " is now the host.";
+            }
+          }
+          return true;
+        });
+      } catch {}
+    }
+    document.getElementById("menuRoot").style.display = "flex";
+    showMenuScreen("screenMode");
+  }
+
+  window.addEventListener("beforeunload", () => {
+    if (onlineRoomCode && navigator.sendBeacon) {
+      // Best-effort mark disconnected; 12s watchdog handles any abrupt drop reliably
+    }
+  });
+
+  function renderLobby(doc, state) {
+    document.getElementById("lobbyCodeDisplay").textContent = doc.code;
+    const isHost = doc.hostUid === MY_UID;
+    const list = document.getElementById("lobbySeats");
+    list.innerHTML = "";
+
+    state.seats.forEach(seat => {
+      const p = state.players.find(pl => pl.seat === seat);
+      const row = document.createElement("div");
+      row.className = "seat-row" + (p ? "" : " empty");
+      const dot = `<span class="player-dot" style="background:${COLORS[seat].hex};"></span>`;
+      if (p) {
+        const tag = p.uid === doc.hostUid ? "Host" : p.isCPU ? "CPU" : "Player";
+        const removeBtn = isHost && p.isCPU
+          ? `<span class="seat-remove" data-seat="${seat}">Remove</span>`
+          : "";
+        row.innerHTML = `${dot}<span class="seat-name">${p.name}</span><span class="seat-tag">${tag}</span>${removeBtn}`;
+      } else {
+        row.innerHTML = `${dot}<span class="seat-name">Open seat</span><span class="seat-tag">Waiting</span>`;
+      }
+      list.appendChild(row);
+    });
+
+    list.querySelectorAll(".seat-remove").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const s = +btn.dataset.seat;
+        mutateRoom(doc.code, (d, st) => {
+          st.players = st.players.filter(pl => !(pl.seat === s && pl.isCPU));
+          return true;
+        }).catch(e => showError("lobbyError", friendlyFirestoreError(e)));
+      });
+    });
+
+    const btnAddCpu = document.getElementById("btnAddCpu");
+    const btnStart = document.getElementById("btnStartOnline");
+    const hint = document.getElementById("lobbyHint");
+
+    if (isHost) {
+      const hasOpen = state.players.length < state.seats.length;
+      btnAddCpu.style.display = hasOpen ? "inline-block" : "none";
+      btnStart.style.display = "inline-block";
+      btnStart.disabled = state.players.length < 2;
+      hint.textContent = state.players.length < 2
+        ? "Waiting for at least 2 players (or add a CPU)."
+        : "Ready to start. All connected players will enter the board.";
+    } else {
+      btnAddCpu.style.display = "none";
+      btnStart.style.display = "none";
+      const hostPlayer = state.players.find(p => p.uid === doc.hostUid);
+      hint.textContent = "Waiting for " + (hostPlayer ? hostPlayer.name : "host") + " to start.";
+    }
+  }
+
+  /* ============================= GAME ACTIONS ============================= */
+  function isMyTurn() {
+    if (!G || G.phase === "finished") return false;
+    const p = currentPlayer(G);
+    if (p.isCPU) return false;
+    if (mode === "online") return p.uid === MY_UID;
+    return true;
+  }
+
+  function isHostInOnline() {
+    return mode === "online" && onlineDoc && onlineDoc.hostUid === MY_UID;
+  }
+
+  function doRoll() {
+    if (!G || G.phase !== "roll" || animatingRoll || animatingMove) return;
+    AudioSys.ensure();
+    const roll = 1 + Math.floor(Math.random() * 6);
+
+    if (mode === "online") {
+      mutateRoom(onlineRoomCode, (doc, st) => {
+        if (st.phase !== "roll") return false;
+        const cp = playerForSeat(st, currentSeat(st));
+        if (cp.isCPU ? doc.hostUid !== MY_UID : cp.uid !== MY_UID) return false;
+        applyRollToState(st, roll);
+        return true;
+      }).catch(e => showToast(friendlyFirestoreError(e)));
+      return;
+    }
+
+    applyRollToState(G, roll);
+    animatingRoll = true;
+    animateDieRoll(roll, () => {
+      animatingRoll = false;
+      finishRollLocal();
+    });
+  }
+
+  function applyRollToState(state, roll) {
+    state.dice = roll;
+    state.rollSeq = (state.rollSeq || 0) + 1;
+    const seat = currentSeat(state);
+
+    if (roll === 6) {
+      state.sixStreak = (state.sixStreak || 0) + 1;
+      if (state.sixStreak >= 3) {
+        state.sixStreak = 0;
+        state.dice = 0;
+        state.phase = "roll";
+        state.turnIdx = (state.turnIdx + 1) % state.seats.length;
+        state.lastEvent = "Three 6s in a row. Turn passed.";
+        return;
+      }
+    } else {
+      state.sixStreak = 0;
+    }
+
+    const valid = validTokensFor(state, seat, roll);
+    if (valid.length === 0) {
+      state.turnIdx = (state.turnIdx + 1) % state.seats.length;
+      state.phase = "roll";
+      state.lastEvent = "Rolled " + roll + ". No legal move.";
+    } else if (valid.length === 1) {
+      applyMoveToState(state, seat, valid[0]);
+    } else {
+      state.phase = "move";
+      state.lastEvent = "";
+    }
+  }
+
+  function finishRollLocal() {
+    if (G.lastEvent) showToast(G.lastEvent);
+    renderGame();
+    maybeScheduleCpu();
+  }
+
+  function doMove(tokenIdx) {
+    if (!G || G.phase !== "move" || animatingRoll || animatingMove) return;
+    const seat = currentSeat(G);
+    const valid = validTokensFor(G, seat, G.dice);
+    if (!valid.includes(tokenIdx)) return;
+    AudioSys.ensure();
+
+    if (mode === "online") {
+      mutateRoom(onlineRoomCode, (doc, st) => {
+        if (st.phase !== "move") return false;
+        const cp = playerForSeat(st, currentSeat(st));
+        if (cp.isCPU ? doc.hostUid !== MY_UID : cp.uid !== MY_UID) return false;
+        const res = applyMoveToState(st, currentSeat(st), tokenIdx);
+        if (res.captured) AudioSys.capture();
+        else if (res.reachedHome) AudioSys.home();
+        else AudioSys.step();
+        return true;
+      }).catch(e => showToast(friendlyFirestoreError(e)));
+      return;
+    }
+
+    const res = applyMoveToState(G, seat, tokenIdx);
+    if (res.won) AudioSys.win();
+    else if (res.captured) AudioSys.capture();
+    else if (res.reachedHome) AudioSys.home();
+    else AudioSys.step();
+
+    if (G.lastEvent) showToast(G.lastEvent);
+    renderGame();
+    maybeScheduleCpu();
+  }
+
+  function chooseCpuToken(state, seat) {
+    const valid = validTokensFor(state, seat, state.dice);
+    if (!valid.length) return -1;
+    // Prefer capture, then leaving yard, then furthest token
+    let best = valid[0], bestScore = -999;
+    valid.forEach(idx => {
+      const p = state.tokens[seat][idx];
+      const next = p === -1 ? 0 : p + state.dice;
+      let score = next;
+      if (p === -1) score += 40;
+      if (next === 56) score += 80;
+      if (next >= 0 && next <= 50) {
+        const tIdx = tokenTrackIndex(seat, next);
+        if (SAFE_INDICES.has(tIdx)) score += 25;
+        else {
+          state.seats.forEach(os => {
+            if (os === seat) return;
+            for (let j = 0; j < 4; j++) {
+              const op = state.tokens[os][j];
+              if (op >= 0 && op <= 50 && tokenTrackIndex(os, op) === tIdx) score += 120;
+            }
+          });
+        }
+      }
+      if (score > bestScore) { bestScore = score; best = idx; }
+    });
+    return best;
+  }
+
+  function maybeScheduleCpu() {
+    if (cpuTimer) { clearTimeout(cpuTimer); cpuTimer = null; }
+    if (!G || G.phase === "finished") return;
+    const cp = currentPlayer(G);
+    if (!cp.isCPU) return;
+    if (mode === "online" && !isHostInOnline()) return;
+
+    cpuTimer = setTimeout(() => {
+      if (!G || G.phase === "finished") return;
+      if (G.phase === "roll") {
+        doRoll();
+      } else if (G.phase === "move") {
+        const tok = chooseCpuToken(G, currentSeat(G));
+        if (tok >= 0) doMove(tok);
+      }
+    }, 520);
+  }
+
+  /* ============================= RENDERING ============================= */
+  let cellSize = 36;
+
+  function resizeBoard() {
+    const area = document.getElementById("gameArea");
+    const rect = area.getBoundingClientRect();
+    const isNarrow = window.innerWidth <= 900;
+    const availW = isNarrow ? rect.width - 28 : rect.width - 460;
+    const availH = isNarrow ? rect.height - 230 : rect.height - 32;
+    const side = Math.max(240, Math.min(580, Math.floor(Math.min(availW, availH))));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.width = side + "px";
+    canvas.style.height = side + "px";
+    canvas.width = Math.floor(side * dpr);
+    canvas.height = Math.floor(side * dpr);
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cellSize = side / 15;
+  }
+
+  function drawBoard() {
+    if (!G) return;
+    const s = cellSize;
+    const w = s * 15;
+    ctx2d.clearRect(0, 0, w, w);
+
+    // Base board
+    ctx2d.fillStyle = "#121620";
+    ctx2d.fillRect(0, 0, w, w);
+
+    // 4 Corner Yards
+    const yards = [
+      { r: 0, c: 0, seat: 0 },
+      { r: 0, c: 9, seat: 1 },
+      { r: 9, c: 9, seat: 2 },
+      { r: 9, c: 0, seat: 3 }
+    ];
+    yards.forEach(y => {
+      ctx2d.fillStyle = COLORS[y.seat].dark;
+      ctx2d.fillRect(y.c * s, y.r * s, s * 6, s * 6);
+      ctx2d.fillStyle = "#161b28";
+      ctx2d.fillRect((y.c + 0.85) * s, (y.r + 0.85) * s, s * 4.3, s * 4.3);
+      ctx2d.strokeStyle = COLORS[y.seat].hex;
+      ctx2d.lineWidth = 1.5;
+      ctx2d.strokeRect((y.c + 0.85) * s, (y.r + 0.85) * s, s * 4.3, s * 4.3);
+
+      YARD_SLOTS[y.seat].forEach(([sr, sc]) => {
+        ctx2d.beginPath();
+        ctx2d.arc((sc + 0.5) * s, (sr + 0.5) * s, s * 0.42, 0, Math.PI * 2);
+        ctx2d.fillStyle = "#0e1118";
+        ctx2d.fill();
+        ctx2d.strokeStyle = COLORS[y.seat].hex;
+        ctx2d.lineWidth = 1.2;
+        ctx2d.stroke();
+      });
+    });
+
+    // Outer 52 track squares
+    TRACK.forEach(([r, c], idx) => {
+      ctx2d.fillStyle = "#1a2030";
+      ctx2d.fillRect(c * s + 0.5, r * s + 0.5, s - 1, s - 1);
+
+      const startSeat = START_TRACK.indexOf(idx);
+      if (startSeat >= 0) {
+        ctx2d.fillStyle = COLORS[startSeat].dark;
+        ctx2d.fillRect(c * s + 1, r * s + 1, s - 2, s - 2);
+      }
+
+      if (SAFE_INDICES.has(idx)) {
+        ctx2d.fillStyle = "rgba(236, 231, 220, 0.55)";
+        ctx2d.font = `${Math.floor(s * 0.48)}px sans-serif`;
+        ctx2d.textAlign = "center";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillText("\u2605", (c + 0.5) * s, (r + 0.52) * s);
+      }
+    });
+
+    // Home stretches
+    HOME_STRETCH.forEach((cells, seat) => {
+      cells.forEach(([r, c]) => {
+        ctx2d.fillStyle = COLORS[seat].dark;
+        ctx2d.fillRect(c * s + 0.5, r * s + 0.5, s - 1, s - 1);
+      });
+    });
+
+    // Center 3x3 triangles
+    const cx = 7.5 * s, cy = 7.5 * s;
+    const tris = [
+      [0, [6*s,6*s], [6*s,9*s]],
+      [1, [6*s,6*s], [9*s,6*s]],
+      [2, [9*s,6*s], [9*s,9*s]],
+      [3, [6*s,9*s], [9*s,9*s]]
+    ];
+    tris.forEach(([seat, p1, p2]) => {
+      ctx2d.beginPath();
+      ctx2d.moveTo(cx, cy);
+      ctx2d.lineTo(p1[0], p1[1]);
+      ctx2d.lineTo(p2[0], p2[1]);
+      ctx2d.closePath();
+      ctx2d.fillStyle = COLORS[seat].dark;
+      ctx2d.fill();
+      ctx2d.strokeStyle = "rgba(236,231,220,0.2)";
+      ctx2d.lineWidth = 1;
+      ctx2d.stroke();
+    });
+
+    // Tokens
+    const activeSeat = currentSeat(G);
+    const valid = G.phase === "move" && isMyTurn() ? validTokensFor(G, activeSeat, G.dice) : [];
+
+    // Group tokens by cell to offset stacked tokens slightly
+    const cellGroups = new Map();
+    G.seats.forEach(seat => {
+      for (let i = 0; i < 4; i++) {
+        const prog = G.tokens[seat][i];
+        const [r, c] = tokenGridPos(seat, i, prog);
+        const key = r.toFixed(1) + "," + c.toFixed(1);
+        if (!cellGroups.has(key)) cellGroups.set(key, []);
+        cellGroups.get(key).push({ seat, idx: i, r, c, prog });
+      }
+    });
+
+    cellGroups.forEach(group => {
+      group.forEach((tok, gi) => {
+        let ox = 0, oy = 0;
+        if (group.length > 1) {
+          const ang = (gi / group.length) * Math.PI * 2;
+          ox = Math.cos(ang) * s * 0.16;
+          oy = Math.sin(ang) * s * 0.16;
+        }
+        const px = (tok.c + 0.5) * s + ox;
+        const py = (tok.r + 0.5) * s + oy;
+        const rad = group.length > 1 ? s * 0.28 : s * 0.34;
+        const isSelectable = tok.seat === activeSeat && valid.includes(tok.idx);
+
+        if (isSelectable) {
+          const pulse = 0.5 + 0.5 * Math.sin(pulsePhase);
+          ctx2d.beginPath();
+          ctx2d.arc(px, py, rad + 4 + pulse * 3, 0, Math.PI * 2);
+          ctx2d.strokeStyle = "#ece7dc";
+          ctx2d.lineWidth = 2;
+          ctx2d.stroke();
+        }
+
+        ctx2d.beginPath();
+        ctx2d.arc(px, py, rad, 0, Math.PI * 2);
+        ctx2d.fillStyle = COLORS[tok.seat].hex;
+        ctx2d.fill();
+        ctx2d.lineWidth = 2;
+        ctx2d.strokeStyle = "#0b0d12";
+        ctx2d.stroke();
+
+        // Token number label (1-4) for keyboard/T9 clarity
+        ctx2d.fillStyle = "#0b0d12";
+        ctx2d.font = `700 ${Math.max(9, Math.floor(rad * 1.1))}px "IBM Plex Mono", monospace`;
+        ctx2d.textAlign = "center";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillText(String(tok.idx + 1), px, py + 0.5);
+      });
+    });
+  }
+
+  function renderPlayers() {
+    if (!G) return;
+    const list = document.getElementById("playerList");
+    list.innerHTML = "";
+    const curSeat = currentSeat(G);
+
+    G.seats.forEach(seat => {
+      const p = playerForSeat(G, seat);
+      const finishedCount = G.tokens[seat].filter(v => v === 56).length;
+      const row = document.createElement("div");
+      const isHostBadge = mode === "online" && onlineDoc && onlineDoc.hostUid === p.uid ? " · Host" : "";
+      const offline = mode === "online" && !p.isCPU && p.connected === false;
+      row.className = "player-row" + (seat === curSeat && G.phase !== "finished" ? " active" : "") + (offline ? " offline" : "");
+
+      const meta = (p.isCPU ? "CPU" : offline ? "Offline" : "Ready") + isHostBadge + ` · ${finishedCount}/4`;
+      row.innerHTML = `
+        <span class="player-dot" style="background:${COLORS[seat].hex};"></span>
+        <div class="player-info">
+          <div class="player-name">${p.name}</div>
+          <div class="player-meta">${meta}</div>
+        </div>
+      `;
+
+      if (offline && isHostInOnline()) {
+        const btn = document.createElement("button");
+        btn.className = "replace-cpu-btn";
+        btn.textContent = "Bot";
+        btn.title = "Replace disconnected player with CPU";
+        btn.addEventListener("click", () => {
+          mutateRoom(onlineRoomCode, (doc, st) => {
+            const target = st.players.find(pl => pl.seat === seat);
+            if (!target) return false;
+            target.isCPU = true;
+            target.connected = true;
+            target.name = target.name + " (CPU)";
+            st.lastEvent = target.name + " took over.";
+            return true;
+          }).catch(() => {});
+        });
+        row.appendChild(btn);
+      }
+
+      list.appendChild(row);
+    });
+  }
+
+  function renderGame() {
+    if (!G) return;
+    renderPlayers();
+    drawBoard();
+
+    const cur = currentPlayer(G);
+    const canRoll = G.phase === "roll" && isMyTurn() && !animatingRoll;
+    document.getElementById("btnRoll").disabled = !canRoll;
+    dieStage.classList.toggle("disabled", !canRoll);
+
+    const cap = document.getElementById("turnCaption");
+    if (G.phase === "finished") {
+      const w = playerForSeat(G, G.winnerSeat);
+      cap.innerHTML = `<b>${w.name}</b> won`;
+      document.getElementById("winTitle").textContent = w.name + " wins";
+      document.getElementById("winSub").textContent = "All four tokens reached home.";
+      document.getElementById("overlayWin").classList.add("visible");
+    } else {
+      document.getElementById("overlayWin").classList.remove("visible");
+      if (cur.isCPU) cap.innerHTML = `<b>${cur.name}</b> thinking...`;
+      else if (mode === "online" && cur.uid !== MY_UID) cap.innerHTML = `Waiting for <b>${cur.name}</b>`;
+      else if (G.phase === "roll") cap.innerHTML = `<b>${cur.name}</b>: roll the die`;
+      else cap.innerHTML = `<b>${cur.name}</b>: pick a token (${G.dice})`;
+    }
+
+    const rh = document.getElementById("roomHint");
+    if (mode === "online" && onlineRoomCode) {
+      rh.style.display = "block";
+      rh.textContent = "Room: " + onlineRoomCode + (isHostInOnline() ? " (Host)" : "");
+    } else {
+      rh.style.display = "none";
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(text) {
+    const t = document.getElementById("toast");
+    t.textContent = text;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function animLoop() {
+    if (G && G.phase === "move" && isMyTurn()) {
+      pulsePhase += 0.1;
+      drawBoard();
+    }
+    requestAnimationFrame(animLoop);
+  }
+  requestAnimationFrame(animLoop);
+
+  /* ============================= INPUT HANDLERS ============================= */
+  canvas.addEventListener("click", e => {
+    if (!G || G.phase !== "move" || !isMyTurn()) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / cellSize;
+    const y = (e.clientY - rect.top) / cellSize;
+    const seat = currentSeat(G);
+    const valid = validTokensFor(G, seat, G.dice);
+    let bestIdx = -1, bestDist = 0.85;
+    valid.forEach(idx => {
+      const [r, c] = tokenGridPos(seat, idx, G.tokens[seat][idx]);
+      const d = Math.hypot(x - (c + 0.5), y - (r + 0.5));
+      if (d < bestDist) { bestDist = d; bestIdx = idx; }
+    });
+    if (bestIdx >= 0) doMove(bestIdx);
+  });
+
+  document.getElementById("btnRoll").addEventListener("click", doRoll);
+  dieStage.addEventListener("click", doRoll);
+
+  window.addEventListener("keydown", e => {
+    if (document.getElementById("menuRoot").style.display !== "none") return;
+    if (e.key === " " || e.key === "Enter") {
+      if (G && G.phase === "roll" && isMyTurn()) {
+        e.preventDefault();
+        doRoll();
+      }
+    } else if ("1234".includes(e.key)) {
+      if (G && G.phase === "move" && isMyTurn()) {
+        const idx = Number(e.key) - 1;
+        doMove(idx);
+      }
+    }
+  });
+
+  /* ============================= MENU NAVIGATION ============================= */
+  function showMenuScreen(id) {
+    document.querySelectorAll(".menu-screen").forEach(el => el.classList.remove("visible"));
+    document.getElementById(id).classList.add("visible");
+  }
+
+  function enterGameScreen() {
+    document.getElementById("menuRoot").style.display = "none";
+    document.getElementById("overlayWin").classList.remove("visible");
+    resizeBoard();
+    setDieInstant(G && G.dice ? G.dice : 1);
+    renderGame();
+    maybeScheduleCpu();
+  }
+
+  document.querySelectorAll(".back-link[data-back]").forEach(a => {
+    a.addEventListener("click", () => showMenuScreen(a.dataset.back));
+  });
+
+  document.querySelectorAll(".mode-card[data-mode]").forEach(card => {
+    card.addEventListener("click", () => {
+      const m = card.dataset.mode;
+      if (m === "online") {
+        showMenuScreen("screenOnlineChoice");
+      } else {
+        mode = m;
+        document.getElementById("countEyebrow").textContent = m === "cpu" ? "Vs CPU" : "Pass and play";
+        showMenuScreen("screenLocalCount");
+      }
     });
   });
-})();
 
-function handleGuestMessage(msg){
-  if(!msg || !msg.type) return;
-  if(msg.type === 'full'){
-    document.getElementById('joinError').textContent = 'That room is full.';
-    document.getElementById('joinError').style.display = 'block';
-    resetPeerState();
-    showScreen('screenJoin');
-    return;
-  }
-  if(msg.type === 'lobby'){
-    lobbyMaxPlayers = msg.maxPlayers;
-    lobbyPlayers = msg.players;
-    renderLobby();
-    return;
-  }
-  if(msg.type === 'start'){
-    reconnecting = false;
-    showReconnectOverlay(false);
-    launchOnlineGameAsGuest(msg.seats, msg.tokens);
-    return;
-  }
-  if(msg.type === 'resume'){
-    reconnecting = false;
-    showReconnectOverlay(false);
-    resumeOnlineGameAsGuest(msg);
-    return;
-  }
-  if(msg.type === 'unknown_room'){
-    reconnecting = false;
-    showReconnectOverlay(true, "This room no longer recognizes this device - it may have restarted without you.", true);
-    localStorage.removeItem('ludo_last_room');
-    return;
-  }
-  if(msg.type === 'state'){
-    applyRemoteState(msg);
-    return;
-  }
-  if(msg.type === 'rolling'){
-    Audio_.sfx.diceRoll();
-    startGuestSpin();
-    return;
-  }
-  if(msg.type === 'toast'){
-    showToast(msg.text);
-    return;
-  }
-  if(msg.type === 'closed'){
-    showToast('Host closed the room');
-    setTimeout(backToMenu, 1200);
-  }
-}
+  document.querySelectorAll("#localCountRow .count-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#localCountRow .count-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      localCount = +b.dataset.count;
+    });
+  });
 
-/* ---------------------------- SHARED LOBBY / LAUNCH ---------------------------- */
-function enterLobbyUI(code, isHost){
-  document.getElementById('lobbyCode').textContent = code;
-  document.getElementById('lobbyCodeSub').textContent = isHost ? 'Share this code so friends can join' : 'You joined this room';
-  document.getElementById('btnAddCpu').style.display = isHost ? 'inline-block' : 'none';
-  document.getElementById('btnStartOnline').style.display = isHost ? 'inline-block' : 'none';
-  showScreen('screenLobby');
-}
+  document.querySelectorAll("#hostCountRow .count-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#hostCountRow .count-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      hostCount = +b.dataset.count;
+    });
+  });
 
-function renderLobby(){
-  document.getElementById('lobbyTitle').textContent = lobbyPlayers.length + ' of ' + lobbyMaxPlayers + ' seats filled';
-  const seatList = document.getElementById('seatList');
-  seatList.innerHTML = '';
-  const colors = pickSeatColors(lobbyMaxPlayers);
-  for(let i=0;i<lobbyMaxPlayers;i++){
-    const p = lobbyPlayers[i];
-    const row = document.createElement('div');
-    row.className = 'seat-row' + (p?'':' empty');
-    const dot = document.createElement('div');
-    dot.className = 'player-dot';
-    const ci = colors[i] !== undefined ? colors[i] : i;
-    dot.style.background = COLORS[ci] ? COLORS[ci].hex : '#888';
-    dot.style.color = dot.style.background;
-    row.appendChild(dot);
-    const nm = document.createElement('div');
-    nm.className = 'seat-name';
-    nm.textContent = p ? (p.name + (p.isCPU?' (CPU)':'') + (p.uid==='HOST'?' · host':'')) : 'Open seat';
-    row.appendChild(nm);
-    if(!p){
-      const tag = document.createElement('div');
-      tag.className='seat-tag'; tag.textContent='empty';
-      row.appendChild(tag);
-    } else if(lobbyIsHost && p.uid!=='HOST'){
-      const rm = document.createElement('div');
-      rm.className='seat-remove'; rm.textContent='remove';
-      rm.addEventListener('click', ()=> removeSeat(i));
-      row.appendChild(rm);
+  document.getElementById("btnStartLocal").addEventListener("click", () => {
+    AudioSys.ensure();
+    const seats = seatsForCount(localCount);
+    const players = seats.map((seat, i) => ({
+      uid: "local_" + i,
+      name: mode === "cpu" && i > 0 ? "CPU " + i : (mode === "cpu" ? "You" : "Player " + (i + 1)),
+      seat,
+      isCPU: mode === "cpu" && i > 0,
+      connected: true
+    }));
+    G = makeFreshGame(seats, players);
+    enterGameScreen();
+  });
+
+  document.getElementById("cardHost").addEventListener("click", () => {
+    document.getElementById("hostNameInput").value = getSavedName();
+    showError("hostError", "");
+    showMenuScreen("screenHostSetup");
+  });
+
+  document.getElementById("cardJoin").addEventListener("click", () => {
+    document.getElementById("joinNameInput").value = getSavedName();
+    showError("joinError", "");
+    showMenuScreen("screenJoinSetup");
+  });
+
+  document.getElementById("btnCreateRoom").addEventListener("click", createOnlineRoom);
+  document.getElementById("btnJoinRoom").addEventListener("click", () => joinOnlineRoom());
+  document.getElementById("lobbyLeaveLink").addEventListener("click", leaveOnlineRoom);
+
+  document.getElementById("btnAddCpu").addEventListener("click", () => {
+    if (!onlineRoomCode) return;
+    mutateRoom(onlineRoomCode, (doc, state) => {
+      const used = new Set(state.players.map(p => p.seat));
+      const freeSeat = state.seats.find(s => !used.has(s));
+      if (freeSeat === undefined) return false;
+      state.players.push({
+        uid: "cpu_" + freeSeat,
+        name: "CPU (" + COLORS[freeSeat].name + ")",
+        seat: freeSeat,
+        isCPU: true,
+        lastSeen: Date.now(),
+        connected: true
+      });
+      return true;
+    }).catch(e => showError("lobbyError", friendlyFirestoreError(e)));
+  });
+
+  document.getElementById("btnStartOnline").addEventListener("click", () => {
+    if (!onlineRoomCode) return;
+    mutateRoom(onlineRoomCode, (doc, state) => {
+      if (doc.hostUid !== MY_UID) return false;
+      if (state.players.length < 2) return false;
+      state.seats = state.players.map(p => p.seat).sort((a, b) => a - b);
+      doc.status = "playing";
+      state.phase = "roll";
+      state.turnIdx = 0;
+      state.dice = 0;
+      return true;
+    }).catch(e => showError("lobbyError", friendlyFirestoreError(e)));
+  });
+
+  document.getElementById("btnQuitToMenu").addEventListener("click", () => {
+    if (cpuTimer) clearTimeout(cpuTimer);
+    if (mode === "online") {
+      leaveOnlineRoom();
+    } else {
+      document.getElementById("menuRoot").style.display = "flex";
+      showMenuScreen("screenMode");
     }
-    seatList.appendChild(row);
-  }
-  document.getElementById('lobbyHint').textContent = lobbyIsHost
-    ? 'Start once at least one other player has joined - empty seats stay unused.'
-    : 'Waiting for the host to start the game…';
-  const startBtn = document.getElementById('btnStartOnline');
-  if(lobbyIsHost) startBtn.disabled = lobbyPlayers.length < 2;
-  const addCpuBtn = document.getElementById('btnAddCpu');
-  if(lobbyIsHost) addCpuBtn.style.display = lobbyPlayers.length < lobbyMaxPlayers ? 'inline-block' : 'none';
-}
+  });
 
-document.getElementById('lobbyLeaveLink').addEventListener('click', ()=> leaveOnlineRoom());
+  document.getElementById("btnBackToMenu").addEventListener("click", () => {
+    document.getElementById("btnQuitToMenu").click();
+  });
 
-function leaveOnlineRoom(){
-  if(lobbyIsHost) broadcastToAll({ type:'closed' });
-  reconnecting = false;
-  showReconnectOverlay(false);
-  resetPeerState();
-  localStorage.removeItem('ludo_last_room');
-  document.getElementById('rejoinBox').style.display = 'none';
-  showScreen('screenMode');
-}
-
-function launchOnlineGameAsHost(seats, tokens){
-  buildOnlineGameState(seats, tokens, 'HOST', true);
-}
-function launchOnlineGameAsGuest(seats, tokens){
-  buildOnlineGameState(seats, tokens, getPlayerToken(), false);
-}
-
-function resumeOnlineGameAsGuest(d){
-  G = {
-    mode:'online',
-    seats: d.seats,
-    tokens: d.tokens,
-    turnSeat: d.turnSeat,
-    dice: d.dice,
-    diceRolled: d.diceRolled,
-    sixStreak: d.sixStreak,
-    awaitingChoice: d.awaitingChoice,
-    validTokens: d.validTokens||[],
-    winnerSeat: d.winnerSeat,
-    animating: false,
-    online: { roomCode: lobbyCode, isHost:false, localUid: getPlayerToken() }
-  };
-  paused = false;
-  document.getElementById('menuRoot').style.display = 'none';
-  document.getElementById('gameArea').style.display = 'flex';
-  document.getElementById('btnPause').style.display = 'none';
-  document.getElementById('overlayGameOver').classList.remove('visible');
-  buildPlayerList();
-  computeLayout();
-  Audio_.init();
-  snapDieInstant(G.dice||1);
-  updateTurnCaption(); renderDice(); renderBoard();
-}
-
-function buildOnlineGameState(seats, tokens, localUid, isHost){
-  G = {
-    mode:'online',
-    seats,
-    tokens,
-    turnSeat: 0,
-    dice: 0,
-    diceRolled: false,
-    sixStreak: 0,
-    awaitingChoice: false,
-    validTokens: [],
-    winnerSeat: null,
-    animating: false,
-    online: { roomCode: lobbyCode, isHost, localUid }
-  };
-  paused = false;
-  document.getElementById('menuRoot').style.display = 'none';
-  document.getElementById('gameArea').style.display = 'flex';
-  document.getElementById('btnPause').style.display = 'none';
-  document.getElementById('overlayGameOver').classList.remove('visible');
-  buildPlayerList();
-  computeLayout();
-  Audio_.init();
-  snapDieInstant(G.dice||1);
-  updateTurnCaption(); renderDice(); renderBoard();
-  if(isHost) maybeAutoCPU();
-}
-
-function applyRemoteState(d){
-  if(!G) return;
-  const wasWinner = G.winnerSeat;
-  const wasSpinning = !!guestSpinTimer;
-  const oldTokens = JSON.parse(JSON.stringify(G.tokens));
-  G.seats = d.seats;
-  G.tokens = d.tokens;
-  G.turnSeat = d.turnSeat;
-  G.dice = d.dice;
-  G.diceRolled = d.diceRolled;
-  G.sixStreak = d.sixStreak;
-  G.awaitingChoice = d.awaitingChoice;
-  G.validTokens = d.validTokens||[];
-  G.winnerSeat = d.winnerSeat;
-  if(wasSpinning) spinDieTo(G.dice||1, 1, null);
-  buildPlayerList();
-  renderDice(); updateTurnCaption();
-  G.animating = true;
-  animateBoardTransition(oldTokens, G.tokens, withAnimationWatchdog(()=>{
-    G.animating = false;
-    renderBoard(); renderDice();
-    if(G.winnerSeat!==null && wasWinner===null){
-      endGame(G.winnerSeat);
+  document.getElementById("btnPlayAgain").addEventListener("click", () => {
+    if (mode === "online") {
+      if (!isHostInOnline()) { showToast("Only the host can restart."); return; }
+      mutateRoom(onlineRoomCode, (doc, state) => {
+        state.tokens = [[-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1]];
+        state.turnIdx = 0;
+        state.phase = "roll";
+        state.dice = 0;
+        state.sixStreak = 0;
+        state.winnerSeat = -1;
+        state.lastEvent = "New match started.";
+        doc.status = "playing";
+        return true;
+      }).catch(() => {});
+    } else {
+      G = makeFreshGame(G.seats, G.players);
+      enterGameScreen();
     }
-  }));
-}
+  });
 
-/* ============================= BACKGROUND LOOP ============================= */
-let lastBgTime = 0;
-requestAnimationFrame(function loop(t){
-  const dt = Math.min(50, t-lastBgTime); lastBgTime = t;
-  drawBg(dt/1000);
-  if(G && document.getElementById('gameArea').style.display!=='none') renderBoard();
-  requestAnimationFrame(loop);
-});
+  const lastRoom = localStorage.getItem("ludo_last_room");
+  if (lastRoom) {
+    document.getElementById("rejoinWrap").style.display = "flex";
+    document.getElementById("btnRejoin").textContent = "Rejoin room " + lastRoom;
+    document.getElementById("btnRejoin").addEventListener("click", () => joinOnlineRoom(lastRoom));
+  }
 
+  /* ============================= MODALS & RESIZE ============================= */
+  const infoModal = document.getElementById("infoModal");
+  const soundModal = document.getElementById("soundModal");
+  document.getElementById("btnInfo").addEventListener("click", () => infoModal.classList.add("visible"));
+  document.getElementById("closeInfo").addEventListener("click", () => infoModal.classList.remove("visible"));
+  infoModal.addEventListener("click", e => { if (e.target === infoModal) infoModal.classList.remove("visible"); });
+
+  document.getElementById("btnSound").addEventListener("click", () => { AudioSys.ensure(); soundModal.classList.add("visible"); });
+  document.getElementById("closeSound").addEventListener("click", () => soundModal.classList.remove("visible"));
+  soundModal.addEventListener("click", e => { if (e.target === soundModal) soundModal.classList.remove("visible"); });
+
+  const swMusic = document.getElementById("swMusic");
+  const swSfx = document.getElementById("swSfx");
+  const rngMusic = document.getElementById("rngMusic");
+  const rngSfx = document.getElementById("rngSfx");
+
+  function syncAudioUI() {
+    document.getElementById("lblMusicVol").textContent = rngMusic.value + "%";
+    document.getElementById("lblSfxVol").textContent = rngSfx.value + "%";
+    AudioSys.setMusic(swMusic.classList.contains("on"), rngMusic.value / 100);
+    AudioSys.setSfx(swSfx.classList.contains("on"), rngSfx.value / 100);
+  }
+  swMusic.addEventListener("click", () => { swMusic.classList.toggle("on"); syncAudioUI(); });
+  swSfx.addEventListener("click", () => { swSfx.classList.toggle("on"); syncAudioUI(); });
+  rngMusic.addEventListener("input", syncAudioUI);
+  rngSfx.addEventListener("input", syncAudioUI);
+
+  window.addEventListener("resize", () => {
+    if (document.getElementById("menuRoot").style.display === "none") {
+      resizeBoard();
+      drawBoard();
+    }
+  });
 })();
 </script>
 </body>

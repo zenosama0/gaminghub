@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Memory Match</title>
+<style>
+html,body{overflow:hidden}
+body{margin:0;padding:4px 4px 46px;background:#f1f1ee;color:#111;font:13px/1.3 "Courier New",monospace}
+h1{font-size:18px;margin:4px 0}
+button{font:inherit;color:#111;background:#fff;border:2px solid #111;padding:6px 8px;margin:3px 0;width:100%;text-align:left;cursor:pointer}
+button:focus{outline:0;background:#111;color:#fff}
+#app{touch-action:none;-webkit-user-select:none;user-select:none;text-align:center}
+#st{margin:2px 0 6px;font-weight:bold}
+#bd{margin:0 auto;border-collapse:collapse}
+#bd td{border:2px solid #111;text-align:center;vertical-align:middle;font-weight:bold;cursor:pointer;background:#111;color:#fff}
+#bd td.open{background:#fff;color:#111}
+#bd td.done{background:#dcdcd4;color:#555;border-color:#777}
+#bd td.cur{outline:3px solid #c94038;outline-offset:-3px}
+#kh{font-size:11px;color:#666;margin-top:6px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#111;text-align:center}
+#bar button{display:inline-block;width:24%;margin:0;border:0;background:#111;color:#fff;padding:9px 0;text-align:center}
+#bar button:focus{background:#fff;color:#111}
+textarea{width:98%;font:inherit;border:2px solid #111;box-sizing:border-box}
+</style><style id="cs"></style></head><body>
+
+<div id="menu"><h1>Memory Match</h1><div id="rows"></div>
+<button onclick="start()">Start</button><button id="rs" onclick="show('app')">Resume</button>
+<button onclick="location.href='index.html'">Back to Classic Hub</button></div>
+
+<div id="app" style="display:none">
+<div id="st"></div>
+<div id="bw"></div>
+<div id="kh">2468 move cursor, 5 flip card, 0 menu. Touch: tap card.</div>
+<div id="bar"></div>
+</div>
+
+<div id="ex" style="display:none"><h1>Stats</h1>
+<textarea id="xt" rows="6" readonly></textarea>
+<button onclick="cpy()">Select and copy</button><button onclick="show('app')">Close</button></div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var SYM='ABCDEFGHJKLMNPQR',GR=[[4,3],[4,4],[6,4]],o={sz:1,snd:1};
+var cols=4,rows=4,cards=[],open=[],done=[],moves=0,cur=0,lock=0,active=0,over=0,scr='menu',best=0;
+try{best=+localStorage.getItem('cmembest')||0}catch(e){}
+
+var ROWS=[{k:'sz',t:'Grid',v:['4x3','4x4','6x4']}];
+function buildMenu(){var h='',i;for(i=0;i<ROWS.length;i++)h+='<button id="r'+i+'" onclick="cyc('+i+')"></button>';$('rows').innerHTML=h}
+function cyc(i){var r=ROWS[i];o[r.k]=(o[r.k]+1)%r.v.length;lab()}
+function lab(){var i,r;for(i=0;i<ROWS.length;i++){r=ROWS[i];$('r'+i).innerHTML=r.t+': '+r.v[o[r.k]]}$('rs').style.display=active?'block':'none'}
+
+var BT=[['Menu',function(){show('menu')}],['New',start],['Stats',exp],['Hub',function(){location.href='index.html'}]];
+function buildBar(){var h='',i;for(i=0;i<BT.length;i++)h+='<button onclick="BT['+i+'][1]()">'+BT[i][0]+'</button>';$('bar').innerHTML=h}
+
+function show(id){scr=id;var a=['menu','app','ex'],i,b;
+if(id=='app'&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+for(i=0;i<3;i++)$(a[i]).style.display=a[i]==id?'block':'none';
+if(id=='menu')lab();
+if(id=='app'){fit();draw()}
+b=$(id).getElementsByTagName('button');if(b[0]&&id!='app')b[0].focus()}
+
+function fit(){var w=window.innerWidth||240,H=window.innerHeight||320,c=Math.floor(Math.min((w-24)/cols,(H-120)/rows));
+c=Math.max(28,Math.min(64,c));
+var t='#bd td{width:'+c+'px;height:'+c+'px;font-size:'+Math.floor(c*.48)+'px}',e=$('cs');if(e.styleSheet)e.styleSheet.cssText=t;else e.innerHTML=t}
+
+function start(){
+  cols=GR[o.sz][0];rows=GR[o.sz][1];var n=cols*rows,p=n/2,i,j,t;
+  cards=[];done=[];open=[];moves=0;cur=0;lock=0;over=0;active=1;
+  for(i=0;i<p;i++){cards.push(SYM.charAt(i));cards.push(SYM.charAt(i))}
+  for(i=cards.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=cards[i];cards[i]=cards[j];cards[j]=t}
+  for(i=0;i<n;i++)done.push(0);
+  show('app')
+}
+
+function flip(idx){
+  if(lock||over||done[idx]||open.indexOf(idx)>=0)return;
+  open.push(idx);draw();
+  if(open.length==2){
+    moves++;
+    var a=open[0],b=open[1];
+    if(cards[a]==cards[b]){
+      done[a]=1;done[b]=1;open=[];
+      var all=1,i;for(i=0;i<done.length;i++)if(!done[i])all=0;
+      if(all){over=1;active=0;if(!best||moves<best){best=moves;try{localStorage.setItem('cmembest',best)}catch(e){}}}
+      draw()
+    }else{
+      lock=1;setTimeout(function(){open=[];lock=0;draw()},650)
+    }
+  }
+}
+
+function draw(){
+  $('st').innerHTML='Moves '+moves+(best?' | Best '+best:'')+(over?' | CLEARED (5)':'');
+  var h='<table id="bd">',r,c,idx,cls,txt;
+  for(r=0;r<rows;r++){
+    h+='<tr>';
+    for(c=0;c<cols;c++){
+      idx=r*cols+c;
+      cls=done[idx]?'done':open.indexOf(idx)>=0?'open':'';
+      if(idx==cur)cls+=(cls?' ':'')+'cur';
+      txt=(done[idx]||open.indexOf(idx)>=0)?cards[idx]:'?';
+      h+='<td class="'+cls+'" onclick="cur='+idx+';flip('+idx+')">'+txt+'</td>';
+    }
+    h+='</tr>'
+  }
+  $('bw').innerHTML=h+'</table>'
+}
+
+function exp(){$('xt').value='MEMORY MATCH\nMoves '+moves+'\nBest '+(best||'-');show('ex')}
+function cpy(){var t=$('xt');t.select();try{document.execCommand('copy')}catch(e){}}
+
+document.onkeydown=function(e){
+  var k=e.key||'',t=e.target.tagName,m={ArrowUp:'2',ArrowDown:'8',ArrowLeft:'4',ArrowRight:'6',Enter:'5',' ':'5'},c={38:'2',40:'8',37:'4',39:'6',13:'5'},i;
+  if(t=='INPUT'||t=='TEXTAREA')return;
+  k=m[k]||(k&&k.length>1?k:(k||c[e.keyCode]||''));
+  if(scr!='app'){
+    if(k=='2'||k=='8'){var b=$(scr).getElementsByTagName('button'),vv=[],a=-1;for(i=0;i<b.length;i++){if(b[i].offsetWidth>0)vv.push(b[i]);if(b[i]==document.activeElement)a=vv.length-1}if(vv.length)vv[(a+(k=='8'?1:-1)+vv.length)%vv.length].focus();e.preventDefault()}
+    else if(k=='5'&&document.activeElement.tagName=='BUTTON'){e.preventDefault();document.activeElement.click()}
+    else if((k=='Escape'||k=='SoftRight')&&(scr=='ex'||active))show('app');
+    return
+  }
+  if(over&&k=='5'){start();e.preventDefault();return}
+  var r=Math.floor(cur/cols),cl=cur%cols;
+  if(k=='2')r=(r-1+rows)%rows;else if(k=='8')r=(r+1)%rows;else if(k=='4')cl=(cl-1+cols)%cols;else if(k=='6')cl=(cl+1)%cols;
+  else if(k=='5'){flip(cur);e.preventDefault();return}
+  else if(k=='0'||k=='Escape'||k=='SoftLeft'){show('menu');e.preventDefault();return}
+  else if(k=='*'){exp();e.preventDefault();return}
+  else return;
+  cur=r*cols+cl;draw();e.preventDefault()
+};
+window.onresize=function(){if(scr=='app')fit()};
+buildMenu();buildBar();show('menu');
+</script></body></html>

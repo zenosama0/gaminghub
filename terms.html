@@ -3,154 +3,125 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Terms & Privacy - Game Hub</title>
+<title>Terms &amp; Privacy - Game Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg-void:#05070d;
-    --bg-deep:#0a1120;
-    --panel:rgba(255,255,255,0.045);
-    --panel-border:rgba(255,255,255,0.09);
-    --ice:#eef3fb;
-    --mist:#8fa0bb;
-    --ps-blue:#3ea6ff;
-    --ps-blue-2:#7b5cff;
+  :root {
+    --bg: #0b0d12;
+    --surface: #141824;
+    --border: rgba(236, 231, 220, 0.11);
+    --border-strong: rgba(236, 231, 220, 0.22);
+    --ink: #ece7dc;
+    --ink-dim: #9a968c;
+    --accent: #d9a05b;
   }
-  *{margin:0;padding:0;box-sizing:border-box;}
-  html,body{
-    background:var(--bg-void);
-    color:var(--ice);
-    font-family:'Inter',sans-serif;
-    min-height:100vh;
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
   }
-  .aurora{
-    position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
-    background:
-      radial-gradient(ellipse 60% 50% at 15% 8%, rgba(62,166,255,0.14), transparent 60%),
-      radial-gradient(ellipse 55% 45% at 90% 15%, rgba(123,92,255,0.12), transparent 60%),
-      linear-gradient(180deg, var(--bg-void) 0%, var(--bg-deep) 55%, var(--bg-void) 100%);
+  .shell { position: relative; max-width: 740px; margin: 0 auto; padding: 48px 24px 80px; }
+  a.back {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--ink-dim); text-decoration: none; font-size: 13px; font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    margin-bottom: 28px;
   }
-  .shell{ position:relative; z-index:1; max-width:760px; margin:0 auto; padding:48px 24px 80px; }
-  a.back{
-    display:inline-flex; align-items:center; gap:8px;
-    color:var(--mist); text-decoration:none; font-size:13px; font-weight:600;
-    margin-bottom:28px;
+  a.back:hover { color: var(--ink); }
+  h1 {
+    font-weight: 700; font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.02em;
+    margin-bottom: 6px;
   }
-  a.back:hover{ color:var(--ice); }
-  h1{
-    font-family:'Titillium Web',sans-serif; font-weight:900; font-size:clamp(28px,4vw,40px);
-    margin-bottom:6px;
+  .updated { color: var(--ink-dim); font-size: 13px; margin-bottom: 32px; font-family: 'IBM Plex Mono', monospace; }
+  .callout {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+    padding: 18px 20px; margin-bottom: 32px; font-size: 14px; color: var(--ink-dim); line-height: 1.6;
   }
-  .updated{ color:var(--mist); font-size:13px; margin-bottom:36px; }
-  .callout{
-    background:var(--panel); border:1px solid var(--panel-border); border-radius:14px;
-    padding:18px 20px; margin-bottom:36px; font-size:14px; color:var(--mist); line-height:1.6;
+  .callout strong { color: var(--ink); }
+  h2 {
+    font-weight: 700; font-size: 18px;
+    margin: 32px 0 10px; color: var(--ink);
   }
-  .callout strong{ color:var(--ice); }
-  h2{
-    font-family:'Titillium Web',sans-serif; font-weight:700; font-size:19px;
-    margin:36px 0 12px; color:var(--ice);
+  p, li { color: var(--ink-dim); font-size: 14.5px; line-height: 1.65; }
+  p { margin-bottom: 14px; }
+  ul { margin: 0 0 14px 20px; }
+  li { margin-bottom: 6px; }
+  strong { color: var(--ink); }
+  code {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 5px;
+    padding: 1px 6px; font-size: 13px; color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
   }
-  p, li{ color:var(--mist); font-size:14.5px; line-height:1.7; }
-  p{ margin-bottom:14px; }
-  ul{ margin:0 0 14px 20px; }
-  li{ margin-bottom:6px; }
-  strong{ color:var(--ice); }
-  code{
-    background:var(--panel); border:1px solid var(--panel-border); border-radius:5px;
-    padding:1px 6px; font-size:13px; color:var(--ice);
+  footer {
+    margin-top: 52px; padding-top: 20px; border-top: 1px solid var(--border);
+    color: var(--ink-dim); font-size: 12px; font-family: 'IBM Plex Mono', monospace;
   }
-  footer{ margin-top:56px; padding-top:24px; border-top:1px solid var(--panel-border); color:var(--mist); font-size:12px; }
 </style>
 </head>
 <body>
-<div class="aurora"></div>
 <div class="shell">
-  <a class="back" href="index.html">← Back to Game Hub</a>
-  <h1>Terms & Privacy</h1>
-  <div class="updated">A plain-language explanation, not a wall of legalese.</div>
+  <a class="back" href="index.html">&larr; Back to Game Hub</a>
+  <h1>Terms &amp; Privacy</h1>
+  <div class="updated">Plain-language summary</div>
 
   <div class="callout">
-    <strong>The short version:</strong> this is a small, self-hosted game hub. If you create
-    an account, we store your email, a securely hashed password (or your Google account
-    link, if you use that instead), whatever display name/bio/avatar you choose to add, and
-    your high scores. We don't sell your data, run ads, or share it with anyone except Google
-    itself when you choose to sign in with Google. There's no analytics or tracking beyond
-    what's needed to keep you signed in.
+    <strong>Short version:</strong> this is a self-hosted browser game hub. If you create an account,
+    we store your email, a hashed password (or Google sign-in link), any display name, bio, or avatar you add,
+    and your high scores. We do not sell your data or run ads. Online Ludo rooms are stored temporarily in Firestore
+    so players can join by room code.
   </div>
 
   <h2>1. What this site is</h2>
   <p>
-    Game Hub is a small collection of browser games with an optional account system so your
-    profile, avatar, and high scores can follow you across devices. It's hosted on GitHub
-    Pages, and account data is stored using Google's Firebase (Authentication and Firestore)
-    - there's no separate company or custom server behind it.
+    Game Hub is a static collection of browser games hosted on GitHub Pages, with optional accounts and online
+    Ludo rooms backed by Google Firebase (Authentication and Firestore).
   </p>
 
-  <h2>2. Creating an account</h2>
-  <p>You can either:</p>
+  <h2>2. Accounts</h2>
   <ul>
     <li>Sign up with an <strong>email and password</strong>, or</li>
-    <li>Sign in with <strong>Google</strong>, which shares your name, email, and profile picture with this site so it can create a matching profile automatically.</li>
+    <li>Sign in with <strong>Google</strong>, which shares your name, email, and profile photo to create your profile.</li>
   </ul>
-  <p>
-    Passwords are never stored or seen by this site at all - Firebase Authentication handles
-    that entirely, and only tells this site whether the sign-in succeeded.
-  </p>
+  <p>Passwords are handled by Firebase Authentication. This site never sees or stores your raw password.</p>
 
   <h2>3. What we store</h2>
   <ul>
-    <li><strong>Account:</strong> your email address (used only for signing in - Firebase Authentication manages this, not this site directly)</li>
-    <li><strong>Profile:</strong> display name, bio, and avatar image, if you choose to set them</li>
-    <li><strong>Scores:</strong> your saved high score per game</li>
-    <li><strong>Google accounts:</strong> the name, email, and profile picture Google shares at sign-in, used only to create and recognize your profile</li>
+    <li><strong>Account:</strong> email address managed by Firebase Authentication.</li>
+    <li><strong>Profile:</strong> display name, bio, and avatar image if you set them.</li>
+    <li><strong>Scores:</strong> saved high scores per game.</li>
+    <li><strong>Online Ludo rooms:</strong> temporary room state (player names, seat assignments, board state) keyed by room code.</li>
   </ul>
-  <p>We don't store payment information, precise location, or anything beyond what's listed above.</p>
 
-  <h2>4. What we don't do</h2>
+  <h2>4. What we do not do</h2>
   <ul>
-    <li>No ads, ad tracking, or ad networks</li>
-    <li>No selling or sharing your data with third parties</li>
-    <li>No analytics beyond what GitHub Pages or Firebase themselves may log for hosting purposes (e.g. basic server logs)</li>
+    <li>No ads or ad tracking.</li>
+    <li>No selling or sharing data with third parties.</li>
   </ul>
 
-  <h2>5. Your choices</h2>
+  <h2>5. Account removal</h2>
   <p>
-    You can stop using the site at any time. If you'd like your account data removed, contact
-    the contributors on github who operates this particular deployment of Game Hub (Main Repo by Ray) - iif this is self-hosted or forked
-    software by someone except Ray, the site operator (not the original developer of this template: Ray) is responsible
-    for handling that request.
+    You can stop using the site at any time. If you want your account data removed from a deployment, contact
+    the repository maintainer operating that deployment.
   </p>
 
   <h2>6. Acceptable use</h2>
   <ul>
-    <li>Don't impersonate someone else or use a misleading display name/avatar</li>
-    <li>Don't upload illegal, abusive, or harmful images as your avatar</li>
-    <li>Don't attempt to break, exploit, or overload the sign-in or scoring system</li>
+    <li>Do not impersonate others or upload abusive avatar images.</li>
+    <li>Do not attempt to exploit or overload the sign-in, scoring, or room systems.</li>
   </ul>
 
   <h2>7. No warranty</h2>
   <p>
-    This is a small hobby-style project provided as-is, with no uptime guarantee and no
-    warranty of any kind. High scores and profiles are stored in good faith but not
-    guaranteed to be preserved forever.
+    This hobby project is provided as-is with no uptime guarantee. High scores and profiles are stored in good faith
+    but are not guaranteed to be preserved indefinitely.
   </p>
 
-  <h2>8. Changes</h2>
-  <p>
-    This page may be updated as the site changes. Continuing to use the site after an update
-    means you accept the current version.
-  </p>
-
-  <div class="callout">
-    This page is a plain, good-faith summary - not legal advice, and not reviewed by a
-    lawyer. If you're deploying this for a large audience or a commercial product, it's
-    worth having an actual privacy policy and terms of service drafted for your situation.
-  </div>
-
-  <footer>Game Hub - Terms & Privacy</footer>
+  <footer>Game Hub · Terms &amp; Privacy</footer>
 </div>
 </body>
 </html>

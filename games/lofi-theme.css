@@ -1,0 +1,296 @@
+/* Late-Night Lo-Fi Console — Shared Theme for GamingHUB */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg: #0b0d12;
+  --bg-elev: #11141d;
+  --surface: #151924;
+  --surface-2: #1c2231;
+  --border: rgba(236, 231, 220, 0.11);
+  --border-strong: rgba(236, 231, 220, 0.22);
+  --ink: #ece7dc;
+  --ink-dim: #9a968c;
+  --ink-faint: rgba(236, 231, 220, 0.42);
+  --accent: #d9a05b;
+  --accent-ink: #0b0d12;
+  --sage: #7fb095;
+  --slate: #6b9bd2;
+  --rose: #d47a6a;
+  --gold: #d9a05b;
+  --danger: #d47a6a;
+  --radius: 10px;
+  --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Compat aliases for any inline canvas/script references */
+  --bg-deep-solid: #0b0d12;
+  --bg-mid: #151924;
+  --panel: #151924;
+  --panel-strong: #1c2231;
+  --line: rgba(236, 231, 220, 0.11);
+  --teal: #7fb095;
+  --lavender: #6b9bd2;
+  --moon: #ece7dc;
+  --text: #ece7dc;
+  --text-dim: #9a968c;
+  --text-dimmer: rgba(236, 231, 220, 0.42);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle analog grain overlay */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+#bgCanvas {
+  opacity: 0.42;
+}
+
+/* Top bar */
+header {
+  border-bottom: 1px solid var(--border);
+  background: rgba(11, 13, 18, 0.85);
+  backdrop-filter: blur(8px);
+}
+
+.brand .title {
+  font-family: var(--font-ui) !important;
+  font-weight: 700 !important;
+  font-size: 19px !important;
+  letter-spacing: -0.02em !important;
+  color: var(--ink) !important;
+}
+
+.brand .title em {
+  font-style: normal !important;
+  color: var(--accent) !important;
+  font-weight: 700 !important;
+}
+
+.brand .subtitle {
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+  color: var(--ink-dim) !important;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--ink) !important;
+  font-size: 15px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-2) !important;
+  border-color: var(--border-strong) !important;
+}
+
+.icon-btn:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Architectural panels */
+.panel {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  backdrop-filter: none !important;
+}
+
+.stat-label {
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+  color: var(--ink-dim) !important;
+}
+
+.stat-value {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600 !important;
+  color: var(--ink) !important;
+}
+
+.hint-block {
+  font-family: var(--font-mono) !important;
+  color: var(--ink-dim) !important;
+}
+
+.hint-block kbd {
+  font-family: var(--font-mono) !important;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 4px !important;
+  color: var(--ink) !important;
+}
+
+/* Board frame */
+.board-wrap {
+  background: var(--bg-elev) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Tactile buttons — no generic gradients */
+.btn,
+button.btn {
+  font-family: var(--font-ui) !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  padding: 11px 22px !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease, background 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn.ghost,
+button.btn.ghost {
+  background: var(--surface-2) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border-strong) !important;
+}
+
+.btn.ghost:hover:not(:disabled) {
+  background: rgba(236, 231, 220, 0.12) !important;
+  filter: none;
+}
+
+.mode-btn,
+.pace-btn,
+.diff-btn,
+.edge-btn,
+.opp-btn {
+  font-family: var(--font-mono) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  background: var(--surface-2) !important;
+  color: var(--ink-dim) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 7px !important;
+}
+
+.mode-btn.active,
+.pace-btn.active,
+.diff-btn.active,
+.edge-btn.active,
+.opp-btn.active {
+  background: var(--ink) !important;
+  color: var(--bg) !important;
+  border-color: var(--ink) !important;
+}
+
+/* Overlays and modals */
+.overlay,
+.game-overlay {
+  background: rgba(11, 13, 18, 0.88) !important;
+  backdrop-filter: blur(6px) !important;
+  overflow-y: auto;
+  padding: 12px 16px !important;
+  gap: 8px !important;
+}
+
+.overlay h2,
+.game-overlay h2,
+.modal h3 {
+  font-family: var(--font-ui) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--ink) !important;
+}
+
+.modal-back {
+  background: rgba(5, 6, 9, 0.72) !important;
+}
+
+.modal {
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65) !important;
+}
+
+.modal .row {
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.modal .row span.k {
+  color: var(--ink-dim) !important;
+}
+
+.modal .row span.v {
+  font-family: var(--font-mono) !important;
+  color: var(--ink) !important;
+}
+
+.switch.on {
+  background: var(--accent) !important;
+}
+
+input[type="range"] {
+  accent-color: var(--accent) !important;
+}
+
+/* Toast */
+.toast {
+  font-family: var(--font-mono) !important;
+  font-size: 12px !important;
+  color: var(--ink) !important;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 8px !important;
+}
+
+/* Mobile touch buttons */
+.touch-btn {
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--ink) !important;
+  border-radius: 8px !important;
+}
+
+.touch-btn:active {
+  background: var(--surface-2) !important;
+}

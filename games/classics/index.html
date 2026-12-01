@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Hub Classic</title>
+<style>
+html,body{overflow-x:hidden}
+body{margin:0;padding:6px 6px 24px;background:#f1f1ee;color:#111;font:14px/1.35 "Courier New",monospace}
+h1{font-size:18px;margin:4px 0 2px}
+#sub{font-size:11px;color:#555;margin:0 0 8px}
+a{display:block;font:inherit;color:#111;background:#fff;border:2px solid #111;padding:7px 8px;margin:4px 0;text-decoration:none}
+a:focus,a:hover{outline:0;background:#111;color:#fff}
+#full{background:#e6e6e0;margin-top:10px}
+#kh{font-size:11px;color:#555;margin-top:8px}
+@media (max-height:340px){a{padding:4px 6px;margin:2px 0}h1{font-size:15px}}
+</style></head><body>
+<h1>Game Hub Classic</h1>
+<div id="sub">T9 and feature-phone edition</div>
+<div id="list">
+<a href="ludo.html">1. Ludo (Online / CPU)</a>
+<a href="chess.html">2. Chess</a>
+<a href="tetris.html">3. Tetris</a>
+<a href="snake.html">4. Snake</a>
+<a href="2048.html">5. 2048</a>
+<a href="pong.html">6. Pong</a>
+<a href="memory-match.html">7. Memory Match</a>
+<a href="space-invaders.html">8. Space Invaders</a>
+<a href="breakout.html">9. Breakout</a>
+<a href="drift.html">0. Drift</a>
+<a id="full" href="../../index.html">Open Full Hub</a>
+</div>
+<div id="kh">Keys: 2/8 or Up/Down move, 5/Enter open, 1-9 and 0 quick launch.</div>
+<script>
+var links=document.getElementById('list').getElementsByTagName('a'),ix=0;
+function foc(n){ix=(n+links.length)%links.length;links[ix].focus()}
+document.onkeydown=function(e){
+  var k=e.key||'',c=e.keyCode,i;
+  if(k=='ArrowUp'||k=='2'||c==38){foc(ix-1);e.preventDefault();return}
+  if(k=='ArrowDown'||k=='8'||c==40){foc(ix+1);e.preventDefault();return}
+  if(k=='5'||k=='Enter'||c==13){
+    if(document.activeElement&&document.activeElement.tagName=='A')return;
+    links[ix].click();e.preventDefault();return
+  }
+  if(k>='1'&&k<='9'){i=(+k)-1;if(links[i])links[i].click();e.preventDefault();return}
+  if(k=='0'){if(links[9])links[9].click();e.preventDefault()}
+};
+if(links[0])links[0].focus();
+</script>
+</body></html>

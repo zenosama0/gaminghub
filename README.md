@@ -58,6 +58,9 @@ up a Firebase project once; see below.
          allow read: if true;
          allow write: if request.auth != null && request.auth.uid == request.resource.data.uid;
        }
+       match /ludo_rooms/{roomId} {
+         allow read, write: if true;
+       }
      }
    }
    ```
@@ -234,10 +237,7 @@ The tile appears in the grid automatically, in the order you listed it,
 and search filters it by name.
 
 ## The included games
-All seven (Tetris, Snake, 2048, Space Invaders, Pong, Memory Match,
-Breakout) share one "Aurora" visual and audio system: a hand-drawn night
-sky background, synthesized ambient music and sound effects (Web Audio
-API — no external audio files), sound/info modals, a pause overlay, and
-a "⌂" button in the header that returns to this hub. Each has its own
-on-screen touch controls tuned for mobile, a desktop layout with side
-panels for stats, and (where it makes sense) gamepad support.
+All 10 games (Ludo, Chess, Tetris, Snake, 2048, Breakout, Space Invaders, Pong, Memory Match, Drift) are available in two editions:
+- **Full edition** (`index.html` -> `games/`): Late-Night Lo-Fi Console UI with PS5-style horizontal shelf navigation, keyboard/gamepad support, Web Audio synth, and optional Firebase score sync.
+- **Classic T9 edition** (`games/classics/index.html` -> `games/classics/`): Standalone ES5 single-file games built for T9 feature phones and QVGA screens.
+- **Cross-compatible Online Ludo**: `games/ludo.html` (with a 3D rolling die) and `games/classics/ludo.html` share the same `ludo_rooms` Firestore schema with automatic host migration if the host disconnects.
