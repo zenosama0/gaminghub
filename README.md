@@ -58,9 +58,6 @@ up a Firebase project once; see below.
          allow read: if true;
          allow write: if request.auth != null && request.auth.uid == request.resource.data.uid;
        }
-       match /ludo_rooms/{roomId} {
-         allow read, write: if true;
-       }
      }
    }
    ```
@@ -240,4 +237,4 @@ and search filters it by name.
 All 10 games (Ludo, Chess, Tetris, Snake, 2048, Breakout, Space Invaders, Pong, Memory Match, Drift) are available in two editions:
 - **Full edition** (`index.html` -> `games/`): Late-Night Lo-Fi Console UI with PS5-style horizontal shelf navigation, keyboard/gamepad support, Web Audio synth, and optional Firebase score sync.
 - **Classic T9 edition** (`games/classics/index.html` -> `games/classics/`): Standalone ES5 single-file games built for T9 feature phones and QVGA screens.
-- **Cross-compatible Online Ludo**: `games/ludo.html` (with a 3D rolling die) and `games/classics/ludo.html` share the same `ludo_rooms` Firestore schema with automatic host migration if the host disconnects.
+- **Cross-compatible Online Ludo**: `games/ludo.html` (with a 3D rolling die) and `games/classics/ludo.html` share zero-config `ntfy.sh` room topics with automatic host migration if the host disconnects.

@@ -1100,9 +1100,8 @@
     return playerForSeat(state, currentSeat(state));
   }
 
-  /* ============================= FIRESTORE ONLINE + HOST MIGRATION ============================= */
-  const db = firebase.firestore();
-  const ROOMS_COL = db.collection("ludo_rooms");
+  /* ============================= ONLINE (NTFY.SH PUB/SUB + HOST MIGRATION) ============================= */
+  const NTFY_PREFIX = "https://ntfy.sh/ghub-ludo-v2-";
   const STALE_HOST_MS = 12000;
   const HEARTBEAT_MS = 5000;
   const WATCHDOG_MS = 3000;
@@ -1122,9 +1121,10 @@
 
   let onlineRoomCode = null;
   let onlineDoc = null;
-  let onlineUnsub = null;
+  let onlineSse = null;
   let heartbeatTimer = null;
   let watchdogTimer = null;
+  let lastAppliedVersion = 0;
   let lastSeenRollSeq = 0;
   let cpuTimer = null;
 
@@ -1135,13 +1135,8 @@
     return s;
   }
 
-  function friendlyFirestoreError(err) {
-    const msg = (err && err.message) || "";
-    const code = (err && err.code) || "";
-    if (code === "permission-denied" || msg.includes("Missing or insufficient permissions")) {
-      return "Firestore rules blocked access to ludo_rooms. Add 'match /ludo_rooms/{roomId} { allow read, write: if true; }' in Firebase Console.";
-    }
-    return msg || "Could not reach Firestore. Check your connection and try again.";
+  function friendlyNetError(err) {
+    return (err && err.message) || "Could not reach the room relay. Check your connection and try again.";
   }
 
   function showError(id, msg) {
@@ -1153,74 +1148,105 @@
   }
 
   function stopOnlineTimers() {
-    if (onlineUnsub) { onlineUnsub(); onlineUnsub = null; }
+    if (onlineSse) { try { onlineSse.close(); } catch {} onlineSse = null; }
     if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (watchdogTimer) { clearInterval(watchdogTimer); watchdogTimer = null; }
   }
 
-  async function mutateRoom(code, mutator) {
-    const ref = ROOMS_COL.doc(code);
-    return db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw new Error("Room not found.");
-      const doc = snap.data();
-      const state = JSON.parse(doc.stateJson);
-      const res = mutator(doc, state);
-      if (res === false) return null;
-      doc.version = (doc.version || 0) + 1;
-      doc.updatedAt = Date.now();
-      doc.stateJson = JSON.stringify(state);
-      tx.set(ref, doc);
-      return { doc, state };
+  async function fetchLatestRoom(code) {
+    const res = await fetch(NTFY_PREFIX + code + "/json?poll=1&since=12h", { cache: "no-store" });
+    if (!res.ok) throw new Error("Network error (" + res.status + ").");
+    const text = await res.text();
+    let best = null;
+    text.split("\n").forEach(line => {
+      if (!line.trim()) return;
+      try {
+        const ev = JSON.parse(line);
+        if (ev.event === "message" && ev.message) {
+          const doc = JSON.parse(ev.message);
+          if (doc && doc.code === code && (!best || (doc.version || 0) >= (best.version || 0))) {
+            best = doc;
+          }
+        }
+      } catch {}
     });
+    return best;
   }
 
-  function startOnlineWatchers(code) {
-    stopOnlineTimers();
-    onlineRoomCode = code;
-    localStorage.setItem("ludo_last_room", code);
+  async function publishRoom(code, doc) {
+    const res = await fetch(NTFY_PREFIX + code, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(doc)
+    });
+    if (!res.ok) throw new Error("Failed to send update (" + res.status + ").");
+  }
 
-    onlineUnsub = ROOMS_COL.doc(code).onSnapshot(snap => {
-      if (!snap.exists) {
-        showToast("Room closed.");
-        leaveOnlineRoom();
-        return;
+  async function mutateRoom(code, mutator) {
+    const latest = await fetchLatestRoom(code);
+    const doc = latest || onlineDoc;
+    if (!doc) throw new Error("Room not found.");
+    const state = JSON.parse(doc.stateJson);
+    const res = mutator(doc, state);
+    if (res === false) return null;
+    doc.version = (doc.version || 0) + 1;
+    doc.updatedAt = Date.now();
+    doc.stateJson = JSON.stringify(state);
+    await publishRoom(code, doc);
+    applyIncomingDoc(doc);
+    return { doc, state };
+  }
+
+  function applyIncomingDoc(doc) {
+    if (!doc || doc.code !== onlineRoomCode) return;
+    if ((doc.version || 0) <= lastAppliedVersion) return;
+    lastAppliedVersion = doc.version || 0;
+    onlineDoc = doc;
+    const state = JSON.parse(doc.stateJson);
+
+    if (doc.status === "lobby") {
+      G = state;
+      renderLobby(doc, state);
+    } else {
+      const wasMenu = document.getElementById("menuRoot").style.display !== "none";
+      if (wasMenu) {
+        mode = "online";
+        enterGameScreen();
       }
-      const doc = snap.data();
-      onlineDoc = doc;
-      const state = JSON.parse(doc.stateJson);
-
-      if (doc.status === "lobby") {
-        G = state;
-        renderLobby(doc, state);
-      } else {
-        const wasMenu = document.getElementById("menuRoot").style.display !== "none";
-        if (wasMenu) {
-          mode = "online";
-          enterGameScreen();
-        }
-        const prevRollSeq = lastSeenRollSeq;
-        G = state;
-        if (state.rollSeq > prevRollSeq && state.dice > 0) {
-          lastSeenRollSeq = state.rollSeq;
-          animatingRoll = true;
-          animateDieRoll(state.dice, () => {
-            animatingRoll = false;
-            renderGame();
-            maybeScheduleCpu();
-          });
-        } else {
-          if (state.dice > 0 && !animatingRoll) setDieInstant(state.dice);
+      const prevRollSeq = lastSeenRollSeq;
+      G = state;
+      if (state.rollSeq > prevRollSeq && state.dice > 0) {
+        lastSeenRollSeq = state.rollSeq;
+        animatingRoll = true;
+        animateDieRoll(state.dice, () => {
+          animatingRoll = false;
           renderGame();
           maybeScheduleCpu();
-        }
-        if (state.lastEvent) showToast(state.lastEvent);
+        });
+      } else {
+        if (state.dice > 0 && !animatingRoll) setDieInstant(state.dice);
+        renderGame();
+        maybeScheduleCpu();
       }
-    }, err => {
-      showError("lobbyError", friendlyFirestoreError(err));
-    });
+      if (state.lastEvent) showToast(state.lastEvent);
+    }
+  }
 
-    // Heartbeat: keep my lastSeen fresh
+  function startOnlineWatchers(code, initialDoc) {
+    stopOnlineTimers();
+    onlineRoomCode = code;
+    lastAppliedVersion = 0;
+    localStorage.setItem("ludo_last_room", code);
+    if (initialDoc) applyIncomingDoc(initialDoc);
+
+    onlineSse = new EventSource(NTFY_PREFIX + code + "/sse?since=12h");
+    onlineSse.onmessage = e => {
+      try {
+        const ev = JSON.parse(e.data);
+        if (ev && ev.message) applyIncomingDoc(JSON.parse(ev.message));
+      } catch {}
+    };
+
     heartbeatTimer = setInterval(() => {
       if (!onlineRoomCode) return;
       mutateRoom(onlineRoomCode, (doc, state) => {
@@ -1232,7 +1258,6 @@
       }).catch(() => {});
     }, HEARTBEAT_MS);
 
-    // Host migration watchdog: if host lastSeen > 12s, lowest-seat connected human takes over
     watchdogTimer = setInterval(() => {
       if (!onlineRoomCode || !onlineDoc) return;
       const state = JSON.parse(onlineDoc.stateJson);
@@ -1250,7 +1275,7 @@
           const curHost = st.players.find(p => p.uid === doc.hostUid);
           const tNow = Date.now();
           if (curHost && curHost.connected && (tNow - (curHost.lastSeen || 0) <= STALE_HOST_MS)) {
-            return false; // someone else already refreshed or migrated
+            return false;
           }
           if (curHost) curHost.connected = false;
           const next = st.players
@@ -1288,11 +1313,11 @@
         maxPlayers: hostCount,
         stateJson: JSON.stringify(state)
       };
-      await ROOMS_COL.doc(code).set(doc);
+      await publishRoom(code, doc);
       showMenuScreen("screenLobby");
-      startOnlineWatchers(code);
+      startOnlineWatchers(code, doc);
     } catch (err) {
-      showError("hostError", friendlyFirestoreError(err));
+      showError("hostError", friendlyNetError(err));
     } finally {
       btn.disabled = false;
       btn.textContent = "Create room";
@@ -1313,7 +1338,10 @@
     btn.textContent = "Joining...";
 
     try {
-      await mutateRoom(code, (doc, state) => {
+      const latest = await fetchLatestRoom(code);
+      if (!latest) throw new Error("Room " + code + " not found.");
+      onlineDoc = latest;
+      const result = await mutateRoom(code, (doc, state) => {
         const existing = state.players.find(p => p.uid === MY_UID);
         if (existing) {
           existing.name = name;
@@ -1340,9 +1368,9 @@
         return true;
       });
       showMenuScreen("screenLobby");
-      startOnlineWatchers(code);
+      startOnlineWatchers(code, result ? result.doc : latest);
     } catch (err) {
-      showError("joinError", friendlyFirestoreError(err));
+      showError("joinError", friendlyNetError(err));
     } finally {
       btn.disabled = false;
       btn.textContent = "Join room";
@@ -1354,6 +1382,7 @@
     stopOnlineTimers();
     onlineRoomCode = null;
     onlineDoc = null;
+    lastAppliedVersion = 0;
     if (code) {
       try {
         await mutateRoom(code, (doc, state) => {
@@ -1416,7 +1445,7 @@
         mutateRoom(doc.code, (d, st) => {
           st.players = st.players.filter(pl => !(pl.seat === s && pl.isCPU));
           return true;
-        }).catch(e => showError("lobbyError", friendlyFirestoreError(e)));
+        }).catch(e => showError("lobbyError", friendlyNetError(e)));
       });
     });
 
@@ -1465,7 +1494,7 @@
         if (cp.isCPU ? doc.hostUid !== MY_UID : cp.uid !== MY_UID) return false;
         applyRollToState(st, roll);
         return true;
-      }).catch(e => showToast(friendlyFirestoreError(e)));
+      }).catch(e => showToast(friendlyNetError(e)));
       return;
     }
 
@@ -1532,7 +1561,7 @@
         else if (res.reachedHome) AudioSys.home();
         else AudioSys.step();
         return true;
-      }).catch(e => showToast(friendlyFirestoreError(e)));
+      }).catch(e => showToast(friendlyNetError(e)));
       return;
     }
 
@@ -1981,7 +2010,7 @@
         connected: true
       });
       return true;
-    }).catch(e => showError("lobbyError", friendlyFirestoreError(e)));
+    }).catch(e => showError("lobbyError", friendlyNetError(e)));
   });
 
   document.getElementById("btnStartOnline").addEventListener("click", () => {
@@ -1995,7 +2024,7 @@
       state.turnIdx = 0;
       state.dice = 0;
       return true;
-    }).catch(e => showError("lobbyError", friendlyFirestoreError(e)));
+    }).catch(e => showError("lobbyError", friendlyNetError(e)));
   });
 
   document.getElementById("btnQuitToMenu").addEventListener("click", () => {

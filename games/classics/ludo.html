@@ -72,7 +72,7 @@ td.sf{background:#d8d8ce}
 
 <script>
 var $=function(i){return document.getElementById(i)};
-var FB_URL='https://firestore.googleapis.com/v1/projects/gamehub-85fb6/databases/(default)/documents/ludo_rooms/';
+var NTFY_URL='https://ntfy.sh/ghub-ludo-v2-';
 var TRACK=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
 var START=[0,13,26,39];
 var HS=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
@@ -200,42 +200,30 @@ function schedCpu(){
   },550)
 }
 
-/* ---------- Firestore REST API (ES5, cross-compatible with games/ludo.html) ---------- */
-function fsWrap(doc){
-  return{fields:{
-    code:{stringValue:doc.code},
-    status:{stringValue:doc.status},
-    hostUid:{stringValue:doc.hostUid},
-    version:{integerValue:String(doc.version)},
-    updatedAt:{integerValue:String(doc.updatedAt)},
-    maxPlayers:{integerValue:String(doc.maxPlayers)},
-    stateJson:{stringValue:doc.stateJson}
-  }}
-}
-function fsUnwrap(raw){
-  var f=raw.fields;
-  return{
-    code:f.code.stringValue,
-    status:f.status.stringValue,
-    hostUid:f.hostUid.stringValue,
-    version:+(f.version.integerValue||0),
-    updatedAt:+(f.updatedAt.integerValue||0),
-    maxPlayers:+(f.maxPlayers.integerValue||4),
-    stateJson:f.stateJson.stringValue
-  }
-}
-function xhr(method,url,body,cb){
+/* ---------- ntfy.sh Pub/Sub (ES5, cross-compatible with games/ludo.html) ---------- */
+function xhr(method,url,bodyStr,cb){
   var x=new XMLHttpRequest();
   x.open(method,url,true);
-  if(body)x.setRequestHeader('Content-Type','application/json');
+  if(bodyStr)x.setRequestHeader('Content-Type','text/plain');
   x.onreadystatechange=function(){
-    if(x.readyState==4){
-      var d=null;try{d=JSON.parse(x.responseText)}catch(e){}
-      cb(x.status,d)
-    }
+    if(x.readyState==4)cb(x.status,x.responseText)
   };
-  x.onerror=function(){cb(0,null)};
-  x.send(body?JSON.stringify(body):null)
+  x.onerror=function(){cb(0,'')};
+  x.send(bodyStr||null)
+}
+function parseLatestNtfy(txt,code){
+  var lines=txt.split('\n'),best=null,i,ev,d;
+  for(i=0;i<lines.length;i++){
+    if(!lines[i])continue;
+    try{
+      ev=JSON.parse(lines[i]);
+      if(ev&&ev.event=='message'&&ev.message){
+        d=JSON.parse(ev.message);
+        if(d&&d.code==code&&(!best||(d.version||0)>=(best.version||0)))best=d
+      }
+    }catch(e){}
+  }
+  return best
 }
 function rndCode(){var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='',i;for(i=0;i<5;i++)s+=c.charAt(Math.floor(Math.random()*c.length));return s}
 function getName(){var n=$('pname').value.replace(/^\s+|\s+$/g,'')||'Player';try{localStorage.setItem('ludo_player_name',n)}catch(e){}return n}
@@ -246,9 +234,9 @@ function createOnline(n){
   $('oerr').innerHTML='';var code=rndCode(),name=getName(),seats=seatsFor(n);
   var st=freshState(seats,[{uid:UID,name:name,seat:seats[0],isCPU:false,lastSeen:+new Date(),connected:true}]);
   var doc={code:code,status:'lobby',hostUid:UID,version:1,updatedAt:+new Date(),maxPlayers:n,stateJson:JSON.stringify(st)};
-  xhr('PATCH',FB_URL+code,fsWrap(doc),function(sc,res){
-    if(sc>=200&&sc<300){roomCode=code;docData=doc;G=st;mode='online';show('lob');startWatchers()}
-    else $('oerr').innerHTML='Could not create room (HTTP '+sc+'). Check Firestore rules for ludo_rooms.'
+  xhr('POST',NTFY_URL+code,JSON.stringify(doc),function(sc){
+    if(sc>=200&&sc<300){roomCode=code;docData=doc;G=st;mode='online';show('lob');renderLobby(doc,st);startWatchers()}
+    else $('oerr').innerHTML='Could not create room (HTTP '+sc+').'
   })
 }
 
@@ -267,18 +255,20 @@ function joinRoom(){
     st.players.push({uid:UID,name:name,seat:free,isCPU:false,lastSeen:+new Date(),connected:true});
     return 1
   },function(ok){
-    if(ok){mode='online';show('lob');startWatchers()}
+    if(ok){mode='online';show('lob');renderLobby(docData,G);startWatchers()}
     else $('oerr').innerHTML='Could not join room '+code+'.'
   })
 }
 
 function mutateRoom(fn,done){
-  xhr('GET',FB_URL+roomCode,null,function(sc,raw){
-    if(sc<200||sc>=300||!raw||!raw.fields){if(done)done(0);return}
-    var doc=fsUnwrap(raw),st=JSON.parse(doc.stateJson);
+  xhr('GET',NTFY_URL+roomCode+'/json?poll=1&since=12h',null,function(sc,txt){
+    if(sc<200||sc>=300){if(done)done(0);return}
+    var doc=parseLatestNtfy(txt,roomCode)||docData;
+    if(!doc){if(done)done(0);return}
+    var st=JSON.parse(doc.stateJson);
     if(!fn(doc,st)){if(done)done(0);return}
     doc.version=(doc.version||0)+1;doc.updatedAt=+new Date();doc.stateJson=JSON.stringify(st);
-    xhr('PATCH',FB_URL+roomCode,fsWrap(doc),function(sc2){
+    xhr('POST',NTFY_URL+roomCode,JSON.stringify(doc),function(sc2){
       if(sc2>=200&&sc2<300){docData=doc;G=st;if(done)done(1)}else if(done)done(0)
     })
   })
@@ -288,9 +278,11 @@ function startWatchers(){
   stopWatchers();
   pollTmr=setInterval(function(){
     if(!roomCode||(scr!='lob'&&scr!='app'))return;
-    xhr('GET',FB_URL+roomCode,null,function(sc,raw){
-      if(sc<200||sc>=300||!raw||!raw.fields)return;
-      var doc=fsUnwrap(raw),st=JSON.parse(doc.stateJson);
+    xhr('GET',NTFY_URL+roomCode+'/json?poll=1&since=12h',null,function(sc,txt){
+      if(sc<200||sc>=300)return;
+      var doc=parseLatestNtfy(txt,roomCode);
+      if(!doc||(docData&&(doc.version||0)<=(docData.version||0)))return;
+      var st=JSON.parse(doc.stateJson);
       docData=doc;G=st;
       if(doc.status=='lobby'){if(scr!='lob')show('lob');renderLobby(doc,st)}
       else{if(scr!='app')show('app');draw();schedCpu()}
