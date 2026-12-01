@@ -342,6 +342,7 @@
 <div class="modal-back" id="infoModalBack">
   <div class="modal">
     <h3>How to play</h3>
+    <div class="row"><span class="k">T9 keypad</span><span class="v">2/4/6/8 steer · 5 start/resume · 0 pause · */# info/sound</span></div>
     <div class="row"><span class="k">Steer</span><span class="v">Arrow keys / WASD / D-pad / swipe / gamepad</span></div>
     <div class="row"><span class="k">Grow</span><span class="v">Guide the snake over the fruit</span></div>
     <div class="row"><span class="k">Avoid</span><span class="v">Walls (or your own tail, always)</span></div>
@@ -942,10 +943,19 @@ function setDir(x,y){
   pendingDir = {x,y};
   Audio_.sfx.turn();
 }
+function snakeT9Key(e){
+  if(e.key && e.key.length===1) return e.key;
+  if(e.code && /^Numpad[0-9]$/.test(e.code)) return e.code.slice(6);
+  return ({96:'0',97:'1',98:'2',99:'3',100:'4',101:'5',102:'6',103:'7',104:'8',105:'9',106:'*',35:'#'})[e.keyCode] || e.key || '';
+}
+function snakeTextTarget(el){ return el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable); }
 window.addEventListener('keydown', e=>{
-  if(!e.repeat) checkCheatCode(e.key);
-  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault();
-  if(gameState==='idle' && !['p','P','Escape','m','M','Enter',' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+  if(snakeTextTarget(e.target)) return;
+  const k=snakeT9Key(e);
+  if(!e.repeat) checkCheatCode(k);
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','2','4','6','8','5','0','*','#'].includes(k)) e.preventDefault();
+  if(e.repeat && ['5','0','*','#'].includes(k)) return;
+  if(gameState==='idle' && !['p','P','Escape','m','M','Enter',' ','5','0','*','#','2','4','6','8'].includes(k)) return;
   setNavMode(true);
 
   const overlayStartVisible = document.getElementById('overlayStart').classList.contains('visible');
@@ -953,20 +963,21 @@ window.addEventListener('keydown', e=>{
   const overlayPauseVisible = document.getElementById('overlayPause').classList.contains('visible');
 
   if(overlayStartVisible || overlayOverVisible){
-    if(e.key==='ArrowLeft'){ cycleMode(-1); return; }
-    if(e.key==='ArrowRight'){ cycleMode(1); return; }
-    if(e.key==='ArrowUp' || e.key==='ArrowDown'){ toggleEdgeMode(); return; }
-    if(e.key==='Enter' || e.key===' '){ Audio_.init(); startGame(); return; }
+    if(k==='ArrowLeft'||k==='4'){ cycleMode(-1); return; }
+    if(k==='ArrowRight'||k==='6'){ cycleMode(1); return; }
+    if(k==='ArrowUp'||k==='ArrowDown'||k==='2'||k==='8'){ toggleEdgeMode(); return; }
+    if(k==='Enter'||k===' '||k==='5'){ Audio_.init(); startGame(); return; }
   }
-  if(overlayPauseVisible && (e.key==='Enter' || e.key===' ')){ togglePause(); return; }
+  if(overlayPauseVisible && (k==='Enter'||k===' '||k==='5')){ togglePause(); return; }
 
-  switch(e.key){
-    case 'ArrowLeft': case 'a': case 'A': setDir(-1,0); break;
-    case 'ArrowRight': case 'd': case 'D': setDir(1,0); break;
-    case 'ArrowUp': case 'w': case 'W': setDir(0,-1); break;
-    case 'ArrowDown': case 's': case 'S': setDir(0,1); break;
-    case 'p': case 'P': case 'Escape': togglePause(); break;
-    case 'm': case 'M': toggleMusicQuick(); break;
+  switch(k){
+    case 'ArrowLeft': case 'a': case 'A': case '4': setDir(-1,0); break;
+    case 'ArrowRight': case 'd': case 'D': case '6': setDir(1,0); break;
+    case 'ArrowUp': case 'w': case 'W': case '2': setDir(0,-1); break;
+    case 'ArrowDown': case 's': case 'S': case '8': setDir(0,1); break;
+    case 'p': case 'P': case 'Escape': case '0': togglePause(); break;
+    case 'm': case 'M': case '#': toggleMusicQuick(); break;
+    case '*': document.getElementById('infoModalBack').classList.add('visible'); break;
   }
 });
 

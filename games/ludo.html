@@ -515,6 +515,7 @@
 <div class="modal-back" id="infoModalBack">
   <div class="modal">
     <h3>How to play</h3>
+    <div class="row"><span class="k">T9 keypad</span><span class="v">5 roll/select · 1–4 choose token · 2/8 menu · 0 pause/back · */# info/sound</span></div>
     <div class="row"><span class="k">Roll</span><span class="v">Tap the die, or press Space on your turn</span></div>
     <div class="row"><span class="k">Move</span><span class="v">Tap a glowing token, or press 1–4</span></div>
     <div class="row"><span class="k">Leave the yard</span><span class="v">Needs a roll of 6</span></div>
@@ -1710,17 +1711,81 @@ boardCanvas.addEventListener('touchend', e=>{
   }
 }, {passive:false});
 
+function ludoT9Key(e){
+  if(e.key && e.key.length===1) return e.key;
+  if(e.code && /^Numpad[0-9]$/.test(e.code)) return e.code.slice(6);
+  return ({96:'0',97:'1',98:'2',99:'3',100:'4',101:'5',102:'6',103:'7',104:'8',105:'9',106:'*',35:'#'})[e.keyCode] || e.key || '';
+}
+function ludoTextTarget(el){ return el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable); }
+let ludoMenuIndex = 0;
+function ludoMenuItems(){
+  const screen=document.querySelector('.menu-screen.visible');
+  if(!screen) return [];
+  return Array.prototype.slice.call(screen.querySelectorAll('.mode-card, button:not([disabled]), [data-back]')).filter(el=>el.offsetParent!==null);
+}
+function updateLudoMenuFocus(){
+  const items=ludoMenuItems();
+  if(!items.length) return;
+  if(ludoMenuIndex>=items.length) ludoMenuIndex=0;
+  items.forEach((el,i)=>{
+    el.style.outline = i===ludoMenuIndex ? '2px solid var(--teal)' : '';
+    el.style.outlineOffset = i===ludoMenuIndex ? '3px' : '';
+  });
+}
+function moveLudoMenuFocus(dir){
+  const items=ludoMenuItems();
+  if(!items.length) return;
+  ludoMenuIndex=(ludoMenuIndex+dir+items.length)%items.length;
+  updateLudoMenuFocus();
+  try{ items[ludoMenuIndex].scrollIntoView({block:'nearest'}); }catch(err){}
+}
+function activateLudoMenuFocus(){
+  const items=ludoMenuItems();
+  if(items[ludoMenuIndex]) items[ludoMenuIndex].click();
+}
 window.addEventListener('keydown', e=>{
-  if(!G || document.getElementById('gameArea').style.display==='none') return;
-  if(e.key===' '){ e.preventDefault(); beginRoll(); return; }
-  if(['1','2','3','4'].includes(e.key) && G.awaitingChoice && isMySeatTurn()){
-    const idx = +e.key - 1;
-    if(G.validTokens.includes(idx)){
-      if(G.mode==='online' && !G.online.isHost){ sendActionToHost({kind:'move', tokenIdx:idx}); }
-      else chooseMove(idx);
+  if(ludoTextTarget(e.target)) return;
+  const k=ludoT9Key(e);
+  const inGame=!!G && document.getElementById('gameArea').style.display!=='none';
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','1','2','3','4','5','8','0','*','#'].includes(k)) e.preventDefault();
+  if(e.repeat && ['1','2','3','4','5','0','*','#','Enter',' '].includes(k)) return;
+
+  if(inGame){
+    const overVisible=document.getElementById('overlayGameOver').classList.contains('visible');
+    const pauseVisible=document.getElementById('overlayPause').classList.contains('visible');
+    if(overVisible){
+      if(k===' '||k==='Enter'||k==='5'){ document.getElementById('btnPlayAgain').click(); return; }
+      if(k==='0'||k==='Escape'){ document.getElementById('btnBackToMenu').click(); return; }
+      return;
     }
+    if(pauseVisible && (k===' '||k==='Enter'||k==='5'||k==='0'||k==='Escape')){ togglePause(); return; }
+    if(k===' '||k==='Enter'||k==='5'){ beginRoll(); return; }
+    if(['1','2','3','4'].includes(k) && G.awaitingChoice && isMySeatTurn()){
+      const idx=+k-1;
+      if(G.validTokens.includes(idx)){
+        if(G.mode==='online' && !G.online.isHost) sendActionToHost({kind:'move', tokenIdx:idx});
+        else chooseMove(idx);
+      }
+      return;
+    }
+    if(k==='p'||k==='P'||k==='Escape'||k==='0'){ if(G.mode!=='online') togglePause(); return; }
+    if(k==='*'){ document.getElementById('infoModalBack').classList.add('visible'); return; }
+    if(k==='#'){ document.getElementById('soundModalBack').classList.add('visible'); return; }
+    return;
   }
-  if(e.key==='p'||e.key==='P'||e.key==='Escape'){ if(G.mode!=='online') togglePause(); }
+
+  // The same keypad works through the pre-game screens without requiring a mouse.
+  if(k==='ArrowDown'||k==='8'||k==='ArrowRight'||k==='6'){ moveLudoMenuFocus(1); return; }
+  if(k==='ArrowUp'||k==='2'||k==='ArrowLeft'||k==='4'){ moveLudoMenuFocus(-1); return; }
+  if(k==='5'||k==='Enter'||k===' '){ activateLudoMenuFocus(); return; }
+  if(k==='0'||k==='Escape'){
+    const back=document.querySelector('.menu-screen.visible [data-back]');
+    if(back) back.click(); else showScreen('screenMode');
+    ludoMenuIndex=0; updateLudoMenuFocus(); return;
+  }
+  if(k==='*'){ document.getElementById('infoModalBack').classList.add('visible'); return; }
+  if(k==='#'){ document.getElementById('soundModalBack').classList.add('visible'); return; }
+  if(k==='p'||k==='P'||k==='m'||k==='M') return;
 });
 document.getElementById('btnRoll').addEventListener('click', beginRoll);
 document.getElementById('dieEl').addEventListener('click', beginRoll);
@@ -1842,6 +1907,8 @@ loadAudioPrefs();
 function showScreen(id){
   document.querySelectorAll('.menu-screen').forEach(s=> s.classList.remove('visible'));
   document.getElementById(id).classList.add('visible');
+  ludoMenuIndex = 0;
+  if(typeof updateLudoMenuFocus==='function') updateLudoMenuFocus();
 }
 document.querySelectorAll('[data-back]').forEach(el=>{
   el.addEventListener('click', ()=> showScreen(el.dataset.back));

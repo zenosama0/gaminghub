@@ -333,6 +333,7 @@
 <div class="modal-back" id="infoModalBack">
   <div class="modal">
     <h3>How to play</h3>
+    <div class="row"><span class="k">T9 keypad</span><span class="v">2/4/6/8 navigate · 5 flip · 0 pause · */# info/sound</span></div>
     <div class="row"><span class="k">Flip</span><span class="v">Tap, click, or gamepad d-pad + A</span></div>
     <div class="row"><span class="k">Match</span><span class="v">Find its twin to keep both face up</span></div>
     <div class="row"><span class="k">Goal</span><span class="v">Match every pair in as few moves as possible</span></div>
@@ -927,37 +928,47 @@ function startGame(){
   Audio_.init();
 }
 
+function memoryT9Key(e){
+  if(e.key && e.key.length===1) return e.key;
+  if(e.code && /^Numpad[0-9]$/.test(e.code)) return e.code.slice(6);
+  return ({96:'0',97:'1',98:'2',99:'3',100:'4',101:'5',102:'6',103:'7',104:'8',105:'9',106:'*',35:'#'})[e.keyCode] || e.key || '';
+}
+function memoryTextTarget(el){ return el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable); }
 window.addEventListener('keydown', e=>{
-  if(!e.repeat) checkCheatCode(e.key);
+  if(memoryTextTarget(e.target)) return;
+  const k=memoryT9Key(e);
+  if(!e.repeat) checkCheatCode(k);
   const overlayStartVisible = document.getElementById('overlayStart').classList.contains('visible');
   const overlayOverVisible = document.getElementById('overlayGameOver').classList.contains('visible');
 
-  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault();
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','2','4','6','8','5','0','*','#'].includes(k)) e.preventDefault();
+  if(e.repeat && ['5','0','*','#'].includes(k)) return;
 
   if(overlayStartVisible || overlayOverVisible){
-    if(e.key==='ArrowLeft'){ setNavMode(true); cycleMode(-1); return; }
-    if(e.key==='ArrowRight'){ setNavMode(true); cycleMode(1); return; }
-    if(e.key==='Enter' || e.key===' '){ startGame(); return; }
+    if(k==='ArrowLeft'||k==='4'){ setNavMode(true); cycleMode(-1); return; }
+    if(k==='ArrowRight'||k==='6'){ setNavMode(true); cycleMode(1); return; }
+    if(k==='Enter'||k===' '||k==='5'){ startGame(); return; }
   }
 
   if(gameState==='running' && cards.length){
     const cols = MODES[currentMode].cols;
     let moved = false;
-    if(e.key==='ArrowLeft' && gpFocusIndex % cols > 0){ gpFocusIndex--; moved = true; }
-    if(e.key==='ArrowRight' && gpFocusIndex % cols < cols-1 && gpFocusIndex+1 < cards.length){ gpFocusIndex++; moved = true; }
-    if(e.key==='ArrowUp' && gpFocusIndex - cols >= 0){ gpFocusIndex -= cols; moved = true; }
-    if(e.key==='ArrowDown' && gpFocusIndex + cols < cards.length){ gpFocusIndex += cols; moved = true; }
+    if((k==='ArrowLeft'||k==='4') && gpFocusIndex % cols > 0){ gpFocusIndex--; moved = true; }
+    if((k==='ArrowRight'||k==='6') && gpFocusIndex % cols < cols-1 && gpFocusIndex+1 < cards.length){ gpFocusIndex++; moved = true; }
+    if((k==='ArrowUp'||k==='2') && gpFocusIndex - cols >= 0){ gpFocusIndex -= cols; moved = true; }
+    if((k==='ArrowDown'||k==='8') && gpFocusIndex + cols < cards.length){ gpFocusIndex += cols; moved = true; }
     if(moved){ setNavMode(true); updateGpFocusRing(); Audio_.sfx.ui(); return; }
-    if(e.key==='Enter' || e.key===' '){
+    if(k==='Enter'||k===' '||k==='5'){
       const card = cards[gpFocusIndex];
       if(card) onCardClick(card, card.el);
       return;
     }
   }
 
-  switch(e.key){
-    case 'p': case 'P': case 'Escape': togglePause(); break;
-    case 'm': case 'M': toggleMusicQuick(); break;
+  switch(k){
+    case 'p': case 'P': case 'Escape': case '0': togglePause(); break;
+    case 'm': case 'M': case '#': toggleMusicQuick(); break;
+    case '*': document.getElementById('infoModalBack').classList.add('visible'); break;
   }
 });
 

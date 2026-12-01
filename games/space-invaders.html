@@ -309,6 +309,7 @@
 <div class="modal-back" id="infoModalBack">
   <div class="modal">
     <h3>How to play</h3>
+    <div class="row"><span class="k">T9 keypad</span><span class="v">4/6 move · 5 fire · 0 pause · */# info/sound</span></div>
     <div class="row"><span class="k">Move</span><span class="v">Arrow keys / A D / on-screen buttons / gamepad</span></div>
     <div class="row"><span class="k">Fire</span><span class="v">Space / FIRE button / gamepad A or B</span></div>
     <div class="row"><span class="k">Goal</span><span class="v">Clear each wave before it reaches you</span></div>
@@ -985,31 +986,44 @@ function pollGamepad(){
 }
 
 /* ============================= INPUT ============================= */
+function invadersT9Key(e){
+  if(e.key && e.key.length===1) return e.key;
+  if(e.code && /^Numpad[0-9]$/.test(e.code)) return e.code.slice(6);
+  return ({96:'0',97:'1',98:'2',99:'3',100:'4',101:'5',102:'6',103:'7',104:'8',105:'9',106:'*',35:'#'})[e.keyCode] || e.key || '';
+}
+function invadersTextTarget(el){ return el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable); }
 window.addEventListener('keydown', e=>{
-  if(!e.repeat) checkCheatCode(e.key);
-  if(['ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
-  if(gameState==='idle' && !['p','P','Escape','m','M','Enter',' '].includes(e.key)) return;
+  if(invadersTextTarget(e.target)) return;
+  const k=invadersT9Key(e);
+  if(!e.repeat) checkCheatCode(k);
+  if(['ArrowLeft','ArrowRight',' ','4','6','5','0','*','#'].includes(k)) e.preventDefault();
+  if(e.repeat && ['5','0','*','#'].includes(k)) return;
+  if(gameState==='idle' && !['p','P','Escape','m','M','Enter',' ','5','0','*','#'].includes(k)) return;
   setNavMode(true);
 
   const overlayStartVisible = document.getElementById('overlayStart').classList.contains('visible');
   const overlayOverVisible = document.getElementById('overlayGameOver').classList.contains('visible');
   const overlayPauseVisible = document.getElementById('overlayPause').classList.contains('visible');
 
-  if((overlayStartVisible || overlayOverVisible) && (e.key==='Enter' || e.key===' ')){ Audio_.init(); startGame(); return; }
-  if(overlayPauseVisible && (e.key==='Enter' || e.key===' ')){ togglePause(); return; }
+  if((overlayStartVisible || overlayOverVisible) && (k==='Enter'||k===' '||k==='5')){ Audio_.init(); startGame(); return; }
+  if(overlayPauseVisible && (k==='Enter'||k===' '||k==='5')){ togglePause(); return; }
 
-  switch(e.key){
-    case 'ArrowLeft': case 'a': case 'A': moveLeft = true; break;
-    case 'ArrowRight': case 'd': case 'D': moveRight = true; break;
-    case ' ': fire(); break;
-    case 'p': case 'P': case 'Escape': togglePause(); break;
-    case 'm': case 'M': toggleMusicQuick(); break;
+  switch(k){
+    case 'ArrowLeft': case 'a': case 'A': case '4': moveLeft = true; break;
+    case 'ArrowRight': case 'd': case 'D': case '6': moveRight = true; break;
+    case ' ': case '5': fire(); break;
+    case 'p': case 'P': case 'Escape': case '0': togglePause(); break;
+    case 'm': case 'M': case '#': toggleMusicQuick(); break;
+    case '*': document.getElementById('infoModalBack').classList.add('visible'); break;
   }
 });
 window.addEventListener('keyup', e=>{
-  if(e.key==='ArrowLeft' || e.key==='a' || e.key==='A') moveLeft = false;
-  if(e.key==='ArrowRight' || e.key==='d' || e.key==='D') moveRight = false;
+  const k=invadersT9Key(e);
+  if(k==='ArrowLeft' || k==='a' || k==='A' || k==='4') moveLeft = false;
+  if(k==='ArrowRight' || k==='d' || k==='D' || k==='6') moveRight = false;
 });
+window.addEventListener('blur', ()=>{ moveLeft=false; moveRight=false; });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ moveLeft=false; moveRight=false; } });
 
 function toggleMusicQuick(){
   const sw = document.getElementById('toggleMusic');

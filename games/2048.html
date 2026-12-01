@@ -321,6 +321,7 @@
 <div class="modal-back" id="infoModalBack">
   <div class="modal">
     <h3>How to play</h3>
+    <div class="row"><span class="k">T9 keypad</span><span class="v">2/4/6/8 slide · 5 start/resume · 0 pause · */# info/sound</span></div>
     <div class="row"><span class="k">Slide</span><span class="v">Arrow keys / WASD / D-pad / swipe / gamepad</span></div>
     <div class="row"><span class="k">Merge</span><span class="v">Two equal tiles combine into one</span></div>
     <div class="row"><span class="k">Goal</span><span class="v">Reach 2048 - or just keep going</span></div>
@@ -914,25 +915,35 @@ window.addEventListener('mousemove', ()=> setNavMode(false));
 window.addEventListener('mousedown', ()=> setNavMode(false));
 window.addEventListener('touchstart', ()=> setNavMode(false), { passive:true });
 
+function t9Key(e){
+  if(e.key && e.key.length===1) return e.key;
+  if(e.code && /^Numpad[0-9]$/.test(e.code)) return e.code.slice(6);
+  return ({96:'0',97:'1',98:'2',99:'3',100:'4',101:'5',102:'6',103:'7',104:'8',105:'9',106:'*',111:'/',35:'#'})[e.keyCode] || e.key || '';
+}
+function t9TextTarget(el){ return el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable); }
 window.addEventListener('keydown', e=>{
-  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault();
-  if(gameState==='idle' && !['p','P','Escape','m','M','Enter',' '].includes(e.key)) return;
+  if(t9TextTarget(e.target)) return;
+  const k=t9Key(e);
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','2','4','6','8','5','0','*','#'].includes(k)) e.preventDefault();
+  if(e.repeat && ['5','0','*','#'].includes(k)) return;
+  if(gameState==='idle' && !['p','P','Escape','m','M','Enter',' ','5','0','*','#'].includes(k)) return;
   setNavMode(true);
 
   const overlayStartVisible = document.getElementById('overlayStart').classList.contains('visible');
   const overlayOverVisible = document.getElementById('overlayGameOver').classList.contains('visible');
   const overlayPauseVisible = document.getElementById('overlayPause').classList.contains('visible');
 
-  if((overlayStartVisible || overlayOverVisible) && (e.key==='Enter' || e.key===' ')){ Audio_.init(); startGame(); return; }
-  if(overlayPauseVisible && (e.key==='Enter' || e.key===' ')){ togglePause(); return; }
+  if((overlayStartVisible || overlayOverVisible) && (k==='Enter' || k===' ' || k==='5')){ Audio_.init(); startGame(); return; }
+  if(overlayPauseVisible && (k==='Enter' || k===' ' || k==='5')){ togglePause(); return; }
 
-  switch(e.key){
-    case 'ArrowLeft': case 'a': case 'A': move(-1,0); break;
-    case 'ArrowRight': case 'd': case 'D': move(1,0); break;
-    case 'ArrowUp': case 'w': case 'W': move(0,-1); break;
-    case 'ArrowDown': case 's': case 'S': move(0,1); break;
-    case 'p': case 'P': case 'Escape': togglePause(); break;
-    case 'm': case 'M': toggleMusicQuick(); break;
+  switch(k){
+    case 'ArrowLeft': case 'a': case 'A': case '4': move(-1,0); break;
+    case 'ArrowRight': case 'd': case 'D': case '6': move(1,0); break;
+    case 'ArrowUp': case 'w': case 'W': case '2': move(0,-1); break;
+    case 'ArrowDown': case 's': case 'S': case '8': move(0,1); break;
+    case 'p': case 'P': case 'Escape': case '0': togglePause(); break;
+    case 'm': case 'M': case '#': toggleMusicQuick(); break;
+    case '*': document.getElementById('infoModalBack').classList.add('visible'); break;
   }
 });
 

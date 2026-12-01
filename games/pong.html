@@ -320,6 +320,7 @@
 <div class="modal-back" id="infoModalBack">
   <div class="modal">
     <h3>How to play</h3>
+    <div class="row"><span class="k">T9 keypad</span><span class="v">2/8 move · 5 start · 0 pause · */# info/sound</span></div>
     <div class="row"><span class="k">Move</span><span class="v">Arrow keys / W S / drag on mobile / gamepad</span></div>
     <div class="row"><span class="k">Goal</span><span class="v">First to the target score wins the rally</span></div>
     <div class="row"><span class="k">Pause</span><span class="v">P, Esc, or the centre mobile button</span></div>
@@ -955,30 +956,44 @@ function pollGamepad(){
 }
 
 /* ============================= INPUT ============================= */
+function pongT9Key(e){
+  if(e.key && e.key.length===1) return e.key;
+  if(e.code && /^Numpad[0-9]$/.test(e.code)) return e.code.slice(6);
+  return ({96:'0',97:'1',98:'2',99:'3',100:'4',101:'5',102:'6',103:'7',104:'8',105:'9',106:'*',35:'#'})[e.keyCode] || e.key || '';
+}
+function pongTextTarget(el){ return el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable); }
 window.addEventListener('keydown', e=>{
-  if(!e.repeat) checkCheatCode(e.key);
-  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
-  if(gameState==='idle' && !['p','P','Escape','m','M','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+  if(pongTextTarget(e.target)) return;
+  const k=pongT9Key(e);
+  if(!e.repeat) checkCheatCode(k);
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','4','6','5','0','*','#'].includes(k)) e.preventDefault();
+  if(e.repeat && ['5','0','*','#'].includes(k)) return;
+  if(gameState==='idle' && !['p','P','Escape','m','M','Enter',' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','4','6','2','8','5','0','*','#'].includes(k)) return;
   setNavMode(true);
   const overlayStartVisible = document.getElementById('overlayStart').classList.contains('visible');
   const overlayOverVisible = document.getElementById('overlayGameOver').classList.contains('visible');
   if(overlayStartVisible || overlayOverVisible){
-    if(e.key==='ArrowLeft'){ cycleMode(-1); return; }
-    if(e.key==='ArrowRight'){ cycleMode(1); return; }
-    if(e.key==='ArrowUp'){ cycleDifficulty(-1); return; }
-    if(e.key==='ArrowDown'){ cycleDifficulty(1); return; }
+    if(k==='ArrowLeft'||k==='4'){ cycleMode(-1); return; }
+    if(k==='ArrowRight'||k==='6'){ cycleMode(1); return; }
+    if(k==='ArrowUp'||k==='2'){ cycleDifficulty(-1); return; }
+    if(k==='ArrowDown'||k==='8'){ cycleDifficulty(1); return; }
+    if(k==='Enter'||k===' '||k==='5'){ Audio_.init(); startGame(); return; }
   }
-  switch(e.key){
-    case 'ArrowUp': case 'w': case 'W': moveUp = true; break;
-    case 'ArrowDown': case 's': case 'S': moveDown = true; break;
-    case 'p': case 'P': case 'Escape': togglePause(); break;
-    case 'm': case 'M': toggleMusicQuick(); break;
+  switch(k){
+    case 'ArrowUp': case 'w': case 'W': case '2': moveUp = true; break;
+    case 'ArrowDown': case 's': case 'S': case '8': moveDown = true; break;
+    case 'p': case 'P': case 'Escape': case '0': togglePause(); break;
+    case 'm': case 'M': case '#': toggleMusicQuick(); break;
+    case '*': document.getElementById('infoModalBack').classList.add('visible'); break;
   }
 });
 window.addEventListener('keyup', e=>{
-  if(e.key==='ArrowUp'||e.key==='w'||e.key==='W') moveUp=false;
-  if(e.key==='ArrowDown'||e.key==='s'||e.key==='S') moveDown=false;
+  const k=pongT9Key(e);
+  if(k==='ArrowUp'||k==='w'||k==='W'||k==='2') moveUp=false;
+  if(k==='ArrowDown'||k==='s'||k==='S'||k==='8') moveDown=false;
 });
+window.addEventListener('blur', ()=>{ moveUp=false; moveDown=false; });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ moveUp=false; moveDown=false; } });
 
 function toggleMusicQuick(){
   const sw = document.getElementById('toggleMusic');
